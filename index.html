@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2D Infinite Minecraft Sandbox</title>
+    <title>2D Infinite Minecraft Sandbox (Classic Terrain Atlas)</title>
     <style>
         * {
             margin: 0;
@@ -29,6 +29,23 @@
             pointer-events: none;
             font-size: 14px;
             line-height: 1.5;
+        }
+        #atlas-loader {
+            position: fixed;
+            top: 10px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.75);
+            border: 2px solid #555;
+            padding: 8px 12px;
+            color: white;
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        #atlas-loader input {
+            font-size: 11px;
+            color: #ccc;
         }
         #hotbar {
             position: fixed;
@@ -60,10 +77,9 @@
             transform: scale(1.05);
         }
         .slot-preview {
-            width: 24px;
-            height: 24px;
-            margin-bottom: 2px;
-            border: 1px solid rgba(0,0,0,0.4);
+            width: 28px;
+            height: 28px;
+            image-rendering: pixelated;
         }
         .slot-count {
             position: absolute;
@@ -90,7 +106,7 @@
             display: none;
             color: #373737;
             box-shadow: 0 0 0 4px #fff inset, 0 10px 30px rgba(0,0,0,0.8);
-            min-width: 320px;
+            min-width: 340px;
         }
         #crafting-menu h2 {
             margin-bottom: 12px;
@@ -145,6 +161,10 @@
         <div>[A/D] Move | [Space] Jump | [L-Click] Mine | [R-Click] Place/Interact</div>
         <div>[1-9] Hotbar | [E] Crafting | [T] Toggle Time | [R] Respawn</div>
     </div>
+    <div id="atlas-loader">
+        <span id="atlas-status">Loading terrain.png...</span>
+        <label>Local Override: <input type="file" id="file-input" accept="image/png"></label>
+    </div>
     <div id="health-bar"></div>
     <div id="hotbar"></div>
     <div id="crafting-menu">
@@ -159,6 +179,7 @@ const ctx = canvas.getContext('2d');
 function resize() {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
+    ctx.imageSmoothingEnabled = false;
 }
 window.addEventListener('resize', resize);
 resize();
@@ -173,7 +194,7 @@ const REACH = 5 * TILE_SIZE;
 
 // --- SEEDED NOISE FOR INFINITE TERRAIN ---
 class Noise {
-    constructor(seed = Math.random() * 10000) {
+    constructor(seed = 1337) {
         this.seed = seed;
     }
     hash(n) {
@@ -187,9 +208,7 @@ class Noise {
         return this.hash(i) * (1 - u) + this.hash(i + 1) * u;
     }
     fbm1D(x, octaves = 4) {
-        let value = 0;
-        let amp = 0.5;
-        let freq = 1;
+        let value = 0, amp = 0.5, freq = 1;
         for (let i = 0; i < octaves; i++) {
             value += amp * this.noise1D(x * freq);
             freq *= 2;
@@ -203,22 +222,12 @@ class Noise {
         return ((m ^ (m >> 16)) >>> 0) / 4294967295;
     }
     smoothNoise2D(x, y) {
-        const ix = Math.floor(x);
-        const iy = Math.floor(y);
-        const fx = x - ix;
-        const fy = y - iy;
-        const ux = fx * fx * (3 - 2 * fx);
-        const uy = fy * fy * (3 - 2 * fy);
-
-        const a = this.noise2D(ix, iy);
-        const b = this.noise2D(ix + 1, iy);
-        const c = this.noise2D(ix, iy + 1);
-        const d = this.noise2D(ix + 1, iy + 1);
-
-        return a * (1 - ux) * (1 - uy) +
-               b * ux * (1 - uy) +
-               c * (1 - ux) * uy +
-               d * ux * uy;
+        const ix = Math.floor(x), iy = Math.floor(y);
+        const fx = x - ix, fy = y - iy;
+        const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+        const a = this.noise2D(ix, iy), b = this.noise2D(ix + 1, iy);
+        const c = this.noise2D(ix, iy + 1), d = this.noise2D(ix + 1, iy + 1);
+        return a * (1 - ux) * (1 - uy) + b * ux * (1 - uy) + c * (1 - ux) * uy + d * ux * uy;
     }
 }
 
@@ -226,52 +235,69 @@ const worldNoise = new Noise(1337);
 const caveNoise = new Noise(42069);
 const biomeNoise = new Noise(9001);
 
-// --- BLOCK REGISTRY ---
+// --- BLOCK REGISTRY WITH CLASSIC 16x16 TERRAIN.PNG ATLAS COORDINATES (col, row) ---
 const BLOCKS = {
-    0: { name: 'Air', solid: false, transparent: true, hardness: 0 },
-    1: { name: 'Grass', solid: true, hardness: 0.6, color: '#5b8731', topColor: '#6ab04c', dirtColor: '#795548', drop: 2, tool: 'shovel' },
-    2: { name: 'Dirt', solid: true, hardness: 0.5, color: '#795548', drop: 2, tool: 'shovel' },
-    3: { name: 'Stone', solid: true, hardness: 1.5, color: '#7f8c8d', drop: 4, tool: 'pickaxe', reqTool: true },
-    4: { name: 'Cobblestone', solid: true, hardness: 2.0, color: '#636e72', drop: 4, tool: 'pickaxe', reqTool: true },
-    5: { name: 'Oak Log', solid: false, transparent: true, hardness: 1.0, color: '#6d4c41', bark: '#4e342e', drop: 5, tool: 'axe' },
-    6: { name: 'Oak Leaves', solid: false, transparent: true, hardness: 0.2, color: '#2e7d32', drop: 6, chance: 0.3 },
-    7: { name: 'Oak Planks', solid: true, hardness: 1.0, color: '#ba8c4a', drop: 7, tool: 'axe' },
-    8: { name: 'Sand', solid: true, hardness: 0.5, color: '#f1c40f', gravity: true, drop: 8, tool: 'shovel' },
-    9: { name: 'Bedrock', solid: true, hardness: Infinity, color: '#1e272e', drop: 0 },
-    10: { name: 'Coal Ore', solid: true, hardness: 2.2, color: '#7f8c8d', oreColor: '#1e272e', drop: 15, tool: 'pickaxe', reqTool: true },
-    11: { name: 'Iron Ore', solid: true, hardness: 3.0, color: '#7f8c8d', oreColor: '#d4a373', drop: 11, tool: 'pickaxe', reqTool: true },
-    12: { name: 'Diamond Ore', solid: true, hardness: 4.5, color: '#7f8c8d', oreColor: '#00d2d3', drop: 16, tool: 'pickaxe', reqTool: true },
-    13: { name: 'Water', solid: false, transparent: true, liquid: true, hardness: Infinity, color: 'rgba(41, 128, 185, 0.65)', drop: 0 },
-    14: { name: 'Torch', solid: false, transparent: true, light: 10, hardness: 0.1, color: '#f39c12', drop: 14 },
+    0:  { name: 'Air', solid: false, transparent: true, hardness: 0 },
+    1:  { name: 'Grass', solid: true, hardness: 0.6, atlas: [3, 0], color: '#5b8731', drop: 2, tool: 'shovel' },
+    2:  { name: 'Dirt', solid: true, hardness: 0.5, atlas: [2, 0], color: '#795548', drop: 2, tool: 'shovel' },
+    3:  { name: 'Stone', solid: true, hardness: 1.5, atlas: [1, 0], color: '#7f8c8d', drop: 4, tool: 'pickaxe', reqTool: true },
+    4:  { name: 'Cobblestone', solid: true, hardness: 2.0, atlas: [0, 1], color: '#636e72', drop: 4, tool: 'pickaxe', reqTool: true },
+    5:  { name: 'Oak Log', solid: false, transparent: true, hardness: 1.0, atlas: [4, 1], color: '#6d4c41', drop: 5, tool: 'axe' },
+    6:  { name: 'Oak Leaves', solid: false, transparent: true, hardness: 0.2, atlas: [4, 3], tint: '#48a832', color: '#2e7d32', drop: 6, chance: 0.3 },
+    7:  { name: 'Oak Planks', solid: true, hardness: 1.0, atlas: [4, 0], color: '#ba8c4a', drop: 7, tool: 'axe' },
+    8:  { name: 'Sand', solid: true, hardness: 0.5, atlas: [2, 1], color: '#f1c40f', gravity: true, drop: 8, tool: 'shovel' },
+    9:  { name: 'Bedrock', solid: true, hardness: Infinity, atlas: [1, 1], color: '#1e272e', drop: 0 },
+    10: { name: 'Coal Ore', solid: true, hardness: 2.2, atlas: [2, 2], color: '#7f8c8d', drop: 15, tool: 'pickaxe', reqTool: true },
+    11: { name: 'Iron Ore', solid: true, hardness: 3.0, atlas: [1, 2], color: '#7f8c8d', drop: 11, tool: 'pickaxe', reqTool: true },
+    12: { name: 'Diamond Ore', solid: true, hardness: 4.5, atlas: [2, 3], color: '#7f8c8d', drop: 16, tool: 'pickaxe', reqTool: true },
+    13: { name: 'Water', solid: false, transparent: true, liquid: true, hardness: Infinity, atlas: [14, 0], color: 'rgba(41, 128, 185, 0.7)', drop: 0 },
+    14: { name: 'Torch', solid: false, transparent: true, light: 10, hardness: 0.1, atlas: [0, 5], color: '#f39c12', drop: 14 },
     15: { name: 'Coal', isItem: true, color: '#222' },
     16: { name: 'Diamond', isItem: true, color: '#00d2d3' },
     17: { name: 'Wood Pickaxe', isItem: true, toolType: 'pickaxe', power: 2, color: '#ba8c4a' },
     18: { name: 'Stone Pickaxe', isItem: true, toolType: 'pickaxe', power: 4, color: '#7f8c8d' },
     19: { name: 'Diamond Pickaxe', isItem: true, toolType: 'pickaxe', power: 8, color: '#00d2d3' },
     20: { name: 'Wood Sword', isItem: true, damage: 5, color: '#ba8c4a' },
-    21: { name: 'Glass', solid: true, transparent: true, hardness: 0.3, color: 'rgba(200, 240, 255, 0.4)', drop: 0 },
-    22: { name: 'Furnace', solid: true, hardness: 2.5, color: '#555', drop: 22, interactable: 'smelt' },
+    21: { name: 'Glass', solid: true, transparent: true, hardness: 0.3, atlas: [1, 3], color: 'rgba(200, 240, 255, 0.4)', drop: 0 },
+    22: { name: 'Furnace', solid: true, hardness: 2.5, atlas: [12, 2], color: '#555', drop: 22, interactable: 'smelt' },
     23: { name: 'Iron Ingot', isItem: true, color: '#ecf0f1' },
-    24: { name: 'TNT', solid: true, hardness: 0.2, color: '#e74c3c', drop: 24, interactable: 'explode' },
-    25: { name: 'Cactus', solid: false, transparent: true, hardness: 0.4, color: '#27ae60', drop: 25, damage: 1 },
-    26: { name: 'Snow Grass', solid: true, hardness: 0.6, color: '#ecf0f1', topColor: '#ffffff', dirtColor: '#795548', drop: 2, tool: 'shovel' }
+    24: { name: 'TNT', solid: true, hardness: 0.2, atlas: [8, 0], color: '#e74c3c', drop: 24, interactable: 'explode' },
+    25: { name: 'Cactus', solid: false, transparent: true, hardness: 0.4, atlas: [6, 4], color: '#27ae60', drop: 25, damage: 1 },
+    26: { name: 'Snow Grass', solid: true, hardness: 0.6, atlas: [4, 4], color: '#ecf0f1', drop: 2, tool: 'shovel' },
+    27: { name: 'Bricks', solid: true, hardness: 2.0, atlas: [7, 0], color: '#b33939', drop: 27, tool: 'pickaxe' },
+    28: { name: 'Bookshelf', solid: true, hardness: 1.5, atlas: [3, 2], color: '#846338', drop: 28, tool: 'axe' },
+    29: { name: 'Obsidian', solid: true, hardness: 12.0, atlas: [5, 2], color: '#1b1464', drop: 29, tool: 'pickaxe', reqTool: true },
+    30: { name: 'Gold Ore', solid: true, hardness: 3.0, atlas: [0, 2], color: '#f1c40f', drop: 30, tool: 'pickaxe', reqTool: true },
+    31: { name: 'Redstone Ore', solid: true, hardness: 3.0, atlas: [3, 3], color: '#e74c3c', drop: 31, tool: 'pickaxe', reqTool: true },
+    32: { name: 'Glowstone', solid: true, light: 12, hardness: 0.4, atlas: [9, 6], color: '#f9ca24', drop: 32 },
+    33: { name: 'Crafting Table', solid: true, hardness: 1.5, atlas: [11, 3], color: '#a07449', drop: 33, interactable: 'craft' },
+    34: { name: 'Mossy Cobble', solid: true, hardness: 2.0, atlas: [4, 2], color: '#4d7c4d', drop: 34, tool: 'pickaxe' },
+    35: { name: 'Pumpkin', solid: true, hardness: 1.0, atlas: [7, 7], color: '#e67e22', drop: 35, tool: 'axe' },
+    36: { name: 'Jack o Lantern', solid: true, light: 12, hardness: 1.0, atlas: [8, 7], color: '#f39c12', drop: 36, tool: 'axe' },
+    37: { name: 'Diamond Block', solid: true, hardness: 5.0, atlas: [8, 1], color: '#00d2d3', drop: 37, tool: 'pickaxe', reqTool: true },
+    38: { name: 'Gold Block', solid: true, hardness: 3.0, atlas: [7, 1], color: '#f1c40f', drop: 38, tool: 'pickaxe', reqTool: true }
 };
 
 // --- CRAFTING RECIPES ---
 const RECIPES = [
     { out: 7, count: 4, req: [{ id: 5, count: 1 }], name: 'Oak Planks (x4)' },
+    { out: 33, count: 1, req: [{ id: 7, count: 4 }], name: 'Crafting Table' },
     { out: 14, count: 4, req: [{ id: 15, count: 1 }, { id: 7, count: 1 }], name: 'Torches (x4)' },
     { out: 17, count: 1, req: [{ id: 7, count: 3 }], name: 'Wooden Pickaxe' },
     { out: 18, count: 1, req: [{ id: 4, count: 3 }, { id: 7, count: 2 }], name: 'Stone Pickaxe' },
     { out: 19, count: 1, req: [{ id: 16, count: 3 }, { id: 7, count: 2 }], name: 'Diamond Pickaxe' },
     { out: 20, count: 1, req: [{ id: 7, count: 2 }], name: 'Wooden Sword' },
     { out: 22, count: 1, req: [{ id: 4, count: 8 }], name: 'Furnace' },
-    { out: 24, count: 1, req: [{ id: 8, count: 4 }, { id: 15, count: 2 }], name: 'TNT Block' }
+    { out: 24, count: 1, req: [{ id: 8, count: 4 }, { id: 15, count: 2 }], name: 'TNT Block' },
+    { out: 36, count: 1, req: [{ id: 35, count: 1 }, { id: 14, count: 1 }], name: 'Jack o Lantern' },
+    { out: 37, count: 1, req: [{ id: 16, count: 9 }], name: 'Diamond Block' }
 ];
 
-// --- TEXTURE GENERATOR (OFFSCREEN CANVASES) ---
+// --- TEXTURE ATLAS SLICING & FALLBACK SYSTEM ---
 const textures = {};
-function generateTextures() {
+const crackTextures = [];
+
+function buildFallbackTextures() {
     for (let id in BLOCKS) {
         const b = BLOCKS[id];
         if (id == 0) continue;
@@ -303,92 +329,92 @@ function generateTextures() {
         } else {
             x.fillStyle = b.color;
             x.fillRect(0, 0, 16, 16);
-
-            // Pixel noise details
             for (let px = 0; px < 16; px++) {
                 for (let py = 0; py < 16; py++) {
                     const rand = Math.sin(px * 12.9898 + py * 78.233 + id) * 43758.5453;
                     const n = rand - Math.floor(rand);
-                    if (n > 0.7) {
-                        x.fillStyle = 'rgba(255,255,255,0.08)';
-                        x.fillRect(px, py, 1, 1);
-                    } else if (n < 0.3) {
-                        x.fillStyle = 'rgba(0,0,0,0.12)';
-                        x.fillRect(px, py, 1, 1);
-                    }
+                    if (n > 0.7) { x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(px, py, 1, 1); }
+                    else if (n < 0.3) { x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(px, py, 1, 1); }
                 }
-            }
-
-            // Custom block overlays
-            if (id == 1 || id == 26) { // Grass / Snow Grass
-                x.fillStyle = b.dirtColor;
-                x.fillRect(0, 4, 16, 12);
-                x.fillStyle = b.topColor;
-                x.fillRect(0, 0, 16, 4);
-                for (let i = 0; i < 16; i += 2) {
-                    if (i % 4 === 0) x.fillRect(i, 4, 2, 2);
-                }
-            } else if (id == 5) { // Oak Log
-                x.fillStyle = b.bark;
-                x.fillRect(0, 0, 3, 16);
-                x.fillRect(13, 0, 3, 16);
-                x.fillRect(7, 2, 1, 12);
-            } else if (id == 7) { // Planks
-                x.fillStyle = 'rgba(0,0,0,0.25)';
-                x.fillRect(0, 3, 16, 1);
-                x.fillRect(0, 7, 16, 1);
-                x.fillRect(0, 11, 16, 1);
-                x.fillRect(0, 15, 16, 1);
-                x.fillRect(8, 0, 1, 4);
-                x.fillRect(4, 4, 1, 4);
-                x.fillRect(12, 8, 1, 4);
-            } else if (b.oreColor) { // Ores
-                x.fillStyle = b.oreColor;
-                x.fillRect(3, 3, 3, 3);
-                x.fillRect(10, 4, 3, 2);
-                x.fillRect(5, 10, 4, 3);
-                x.fillRect(11, 11, 2, 2);
-            } else if (id == 14) { // Torch
-                x.clearRect(0, 0, 16, 16);
-                x.fillStyle = '#6d4c41';
-                x.fillRect(7, 6, 2, 10);
-                x.fillStyle = '#f39c12';
-                x.fillRect(6, 3, 4, 4);
-                x.fillStyle = '#fff';
-                x.fillRect(7, 4, 2, 2);
-            } else if (id == 22) { // Furnace
-                x.fillStyle = '#222';
-                x.fillRect(3, 3, 10, 4);
-                x.fillRect(4, 10, 8, 5);
-                x.fillStyle = '#e67e22';
-                x.fillRect(5, 12, 6, 3);
-            } else if (id == 24) { // TNT
-                x.fillStyle = '#fff';
-                x.fillRect(0, 5, 16, 6);
-                x.fillStyle = '#000';
-                x.fillRect(2, 6, 3, 1); x.fillRect(3, 6, 1, 4);
-                x.fillRect(6, 6, 1, 4); x.fillRect(7, 7, 1, 2); x.fillRect(8, 6, 1, 4);
-                x.fillRect(10, 6, 3, 1); x.fillRect(11, 6, 1, 4);
-            } else if (id == 21) { // Glass
-                x.clearRect(0, 0, 16, 16);
-                x.fillStyle = b.color;
-                x.fillRect(0, 0, 16, 16);
-                x.strokeStyle = '#fff';
-                x.lineWidth = 1;
-                x.strokeRect(0.5, 0.5, 15, 15);
-                x.fillStyle = '#fff';
-                x.fillRect(3, 3, 2, 1);
-                x.fillRect(4, 4, 1, 2);
             }
         }
         textures[id] = c;
     }
 }
-generateTextures();
+
+function sliceTerrainAtlas(img) {
+    const tileW = img.width / 16;
+    const tileH = img.height / 16;
+
+    for (let id in BLOCKS) {
+        const b = BLOCKS[id];
+        if (!b.atlas) continue;
+
+        const [col, row] = b.atlas;
+        const c = document.createElement('canvas');
+        c.width = 16;
+        c.height = 16;
+        const x = c.getContext('2d');
+        x.imageSmoothingEnabled = false;
+        x.drawImage(img, col * tileW, row * tileH, tileW, tileH, 0, 0, 16, 16);
+
+        // Apply classic biome leaf tint to grayscale leaves tile (col 4, row 3)
+        if (b.tint) {
+            x.globalCompositeOperation = 'multiply';
+            x.fillStyle = b.tint;
+            x.fillRect(0, 0, 16, 16);
+            x.globalCompositeOperation = 'destination-in';
+            x.drawImage(img, col * tileW, row * tileH, tileW, tileH, 0, 0, 16, 16);
+            x.globalCompositeOperation = 'source-over';
+        }
+
+        textures[id] = c;
+    }
+
+    // Slice the 10 breaking crack stages on bottom row (row 15, cols 0..9)
+    crackTextures.length = 0;
+    for (let stage = 0; stage < 10; stage++) {
+        const c = document.createElement('canvas');
+        c.width = 16;
+        c.height = 16;
+        const x = c.getContext('2d');
+        x.imageSmoothingEnabled = false;
+        x.drawImage(img, stage * tileW, 15 * tileH, tileW, tileH, 0, 0, 16, 16);
+        crackTextures.push(c);
+    }
+
+    updateHotbarUI();
+    document.getElementById('atlas-status').textContent = 'Terrain Atlas: Active (16x16)';
+    document.getElementById('atlas-status').style.color = '#2ecc71';
+}
+
+buildFallbackTextures();
+
+// Load the Minecraft Wiki terrain.png directly via Wikimedia Commons CDN with fallback
+const atlasImg = new Image();
+atlasImg.crossOrigin = 'Anonymous';
+atlasImg.onload = () => sliceTerrainAtlas(atlasImg);
+atlasImg.onerror = () => {
+    document.getElementById('atlas-status').textContent = 'CDN Blocked — Select terrain.png below:';
+    document.getElementById('atlas-status').style.color = '#f39c12';
+};
+atlasImg.src = 'https://static.wikia.nocookie.net/minecraft_gamepedia/images/0/07/201301031509_terrain.png';
+
+// Local file picker support in case of offline use or strict CORS
+document.getElementById('file-input').addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        const localImg = new Image();
+        localImg.onload = () => sliceTerrainAtlas(localImg);
+        localImg.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+});
 
 // --- INFINITE CHUNK SYSTEM ---
 const chunks = new Map();
-const lightMap = new Map();
 
 function getBiome(wx) {
     const val = biomeNoise.fbm1D(wx * 0.008, 3);
@@ -419,7 +445,7 @@ function generateChunk(cx) {
 
             if (y < surfaceY) {
                 if (y >= waterLevel && biome !== 'Desert') {
-                    data[idx] = (biome === 'Snowy Tundra' && y === waterLevel) ? 26 : 13; // Water
+                    data[idx] = 13; // Water
                 } else {
                     data[idx] = 0; // Air
                 }
@@ -436,22 +462,23 @@ function generateChunk(cx) {
             } else if (y < surfaceY + 4) {
                 data[idx] = (biome === 'Desert') ? 8 : 2; // Dirt / Sand
             } else {
-                // Stone & Caves & Ores
                 const cave = caveNoise.smoothNoise2D(wx * 0.09, y * 0.09);
                 const cave2 = caveNoise.smoothNoise2D(wx * 0.18 + 50, y * 0.18 + 50);
                 if (cave > 0.66 && cave2 > 0.45 && y < WORLD_HEIGHT - 5) {
                     data[idx] = 0; // Cave air
                 } else {
                     const oreRand = worldNoise.noise2D(wx, y);
-                    if (y > 95 && oreRand > 0.985) data[idx] = 12; // Diamond
-                    else if (y > 65 && oreRand > 0.97) data[idx] = 11; // Iron
-                    else if (y > 45 && oreRand > 0.95) data[idx] = 10; // Coal
+                    if (y > 95 && oreRand > 0.986) data[idx] = 12; // Diamond
+                    else if (y > 88 && oreRand > 0.978) data[idx] = 31; // Redstone
+                    else if (y > 78 && oreRand > 0.972) data[idx] = 30; // Gold
+                    else if (y > 62 && oreRand > 0.962) data[idx] = 11; // Iron
+                    else if (y > 45 && oreRand > 0.945) data[idx] = 10; // Coal
                     else data[idx] = 3; // Stone
                 }
             }
         }
 
-        // Trees & Cacti
+        // Trees, Cacti & Pumpkins
         if (surfaceY < waterLevel - 1 && lx >= 2 && lx <= CHUNK_WIDTH - 3) {
             const treeChance = worldNoise.noise2D(wx, 123);
             if (biome === 'Plains' && treeChance > 0.88) {
@@ -472,6 +499,8 @@ function generateChunk(cx) {
                         }
                     }
                 }
+            } else if (biome === 'Plains' && treeChance > 0.85 && treeChance <= 0.865) {
+                data[lx + (surfaceY - 1) * CHUNK_WIDTH] = 35; // Wild Pumpkin
             } else if (biome === 'Desert' && treeChance > 0.92) {
                 const h = 2 + Math.floor(worldNoise.noise2D(wx, 789) * 2);
                 for (let ty = 1; ty <= h; ty++) {
@@ -523,27 +552,26 @@ const player = {
     swingAnim: 0,
     selectedSlot: 0,
     inventory: [
-        { id: 17, count: 1 }, // Wood Pickaxe
-        { id: 20, count: 1 }, // Wood Sword
-        { id: 7, count: 32 }, // Planks
+        { id: 17, count: 1 },  // Wood Pickaxe
+        { id: 20, count: 1 },  // Wood Sword
+        { id: 7, count: 32 },  // Oak Planks
         { id: 14, count: 16 }, // Torches
-        { id: 4, count: 16 }, // Cobblestone
+        { id: 27, count: 16 }, // Bricks
         { id: 21, count: 16 }, // Glass
         { id: 24, count: 4 },  // TNT
-        null,
-        null
+        { id: 32, count: 8 },  // Glowstone
+        { id: 28, count: 8 }   // Bookshelf
     ]
 };
 
-// Ensure safe spawn height
 while (getBlock(0, Math.floor(player.y / TILE_SIZE)) === 0 && player.y < WORLD_HEIGHT * TILE_SIZE) {
     player.y += TILE_SIZE;
 }
 player.y -= player.h + 10;
 
-const entities = []; // Drops, Mobs, TNT
+const entities = [];
 const particles = [];
-let worldTime = 4000; // 0-24000 (Day = 0-12000, Night = 12000-24000)
+let worldTime = 4000;
 let miningTarget = null;
 let miningProgress = 0;
 let craftingOpen = false;
@@ -561,10 +589,7 @@ function addItem(id, count = 1) {
                 const add = Math.min(space, count);
                 slot.count += add;
                 count -= add;
-                if (count <= 0) {
-                    updateHotbarUI();
-                    return true;
-                }
+                if (count <= 0) { updateHotbarUI(); return true; }
             }
         }
     }
@@ -590,10 +615,7 @@ function removeItem(id, count = 1) {
             } else {
                 count -= slot.count;
                 player.inventory[i] = null;
-                if (count === 0) {
-                    updateHotbarUI();
-                    return true;
-                }
+                if (count === 0) { updateHotbarUI(); return true; }
             }
         }
     }
@@ -680,12 +702,8 @@ window.addEventListener('keydown', e => {
         document.getElementById('crafting-menu').style.display = craftingOpen ? 'block' : 'none';
         if (craftingOpen) updateCraftingUI();
     }
-    if (e.code === 'KeyT') {
-        worldTime = (worldTime + 6000) % 24000;
-    }
-    if (e.code === 'KeyR') {
-        respawnPlayer();
-    }
+    if (e.code === 'KeyT') worldTime = (worldTime + 6000) % 24000;
+    if (e.code === 'KeyR') respawnPlayer();
 });
 
 window.addEventListener('keyup', e => keys[e.code] = false);
@@ -735,9 +753,7 @@ function checkCollision(rect) {
     for (let x = startX; x <= endX; x++) {
         for (let y = startY; y <= endY; y++) {
             const id = getBlock(x, y);
-            if (BLOCKS[id] && BLOCKS[id].solid) {
-                return true;
-            }
+            if (BLOCKS[id] && BLOCKS[id].solid) return true;
         }
     }
     return false;
@@ -755,15 +771,9 @@ function moveEntity(ent) {
     const maxFall = ent.inWater ? 3 : TERMINAL_VELOCITY;
 
     ent.vy = Math.min(ent.vy + grav, maxFall);
-
-    // Horizontal
     ent.x += ent.vx;
-    if (checkCollision(ent)) {
-        ent.x -= ent.vx;
-        ent.vx = 0;
-    }
+    if (checkCollision(ent)) { ent.x -= ent.vx; ent.vx = 0; }
 
-    // Vertical
     ent.y += ent.vy;
     ent.grounded = false;
     if (checkCollision(ent)) {
@@ -791,11 +801,16 @@ function handleRightClick() {
     const targetId = getBlock(wx, wy);
     const targetBlock = BLOCKS[targetId];
 
-    // Interact with existing block
     if (targetBlock && targetBlock.interactable) {
         if (targetBlock.interactable === 'explode') {
             setBlock(wx, wy, 0);
             spawnPrimedTNT(wx, wy);
+            return;
+        }
+        if (targetBlock.interactable === 'craft') {
+            craftingOpen = true;
+            document.getElementById('crafting-menu').style.display = 'block';
+            updateCraftingUI();
             return;
         }
         if (targetBlock.interactable === 'smelt') {
@@ -809,12 +824,10 @@ function handleRightClick() {
         }
     }
 
-    // Place block from hotbar
     const held = player.inventory[player.selectedSlot];
     if (!held || BLOCKS[held.id].isItem) return;
 
     if (targetId === 0 || targetId === 13) {
-        // Prevent placing solid block inside player
         const blockRect = { x: wx * TILE_SIZE, y: wy * TILE_SIZE, w: TILE_SIZE, h: TILE_SIZE };
         if (BLOCKS[held.id].solid &&
             player.x < blockRect.x + blockRect.w &&
@@ -877,9 +890,7 @@ function explode(cx, cy, radius) {
                         setBlock(x, y, 0);
                         spawnPrimedTNT(x, y);
                     } else {
-                        if (Math.random() < 0.3 && BLOCKS[id].drop) {
-                            spawnDrop(x, y, BLOCKS[id].drop);
-                        }
+                        if (Math.random() < 0.3 && BLOCKS[id].drop) spawnDrop(x, y, BLOCKS[id].drop);
                         setBlock(x, y, 0);
                     }
                 }
@@ -959,33 +970,19 @@ function update() {
     worldTime = (worldTime + 1) % 24000;
     const isNight = worldTime > 13000 && worldTime < 23000;
 
-    // Player Movement
     player.vx = 0;
-    if (keys['KeyA'] || keys['ArrowLeft']) {
-        player.vx = -player.speed;
-        player.facing = -1;
-    }
-    if (keys['KeyD'] || keys['ArrowRight']) {
-        player.vx = player.speed;
-        player.facing = 1;
-    }
+    if (keys['KeyA'] || keys['ArrowLeft']) { player.vx = -player.speed; player.facing = -1; }
+    if (keys['KeyD'] || keys['ArrowRight']) { player.vx = player.speed; player.facing = 1; }
     if (keys['Space'] || keys['KeyW'] || keys['ArrowUp']) {
-        if (player.grounded) {
-            player.vy = player.jumpForce;
-            player.grounded = false;
-        } else if (player.inWater) {
-            player.vy = -3.5;
-        }
+        if (player.grounded) { player.vy = player.jumpForce; player.grounded = false; }
+        else if (player.inWater) { player.vy = -3.5; }
     }
 
     moveEntity(player);
 
-    // Cactus damage
     const pTileX = Math.floor((player.x + player.w / 2) / TILE_SIZE);
     const pTileY = Math.floor((player.y + player.h / 2) / TILE_SIZE);
-    if (getBlock(pTileX, pTileY) === 25 && player.invulnTimer <= 0) {
-        damagePlayer(1);
-    }
+    if (getBlock(pTileX, pTileY) === 25 && player.invulnTimer <= 0) damagePlayer(1);
 
     if (player.invulnTimer > 0) player.invulnTimer--;
     if (Math.abs(player.vx) > 0.1 && player.grounded) player.walkAnim += 0.25;
@@ -1009,16 +1006,11 @@ function update() {
             const heldBlock = held ? BLOCKS[held.id] : null;
             let speed = 0.03;
 
-            if (heldBlock && heldBlock.toolType === block.tool) {
-                speed *= heldBlock.power;
-            } else if (block.reqTool) {
-                speed *= 0.25;
-            }
+            if (heldBlock && heldBlock.toolType === block.tool) speed *= heldBlock.power;
+            else if (block.reqTool) speed *= 0.25;
 
             miningProgress += speed / block.hardness;
-            if (Math.random() < 0.3) {
-                spawnParticles(wx * TILE_SIZE + 16, wy * TILE_SIZE + 16, block.color, 2);
-            }
+            if (Math.random() < 0.3) spawnParticles(wx * TILE_SIZE + 16, wy * TILE_SIZE + 16, block.color, 2);
 
             if (miningProgress >= 1) {
                 setBlock(wx, wy, 0);
@@ -1026,9 +1018,7 @@ function update() {
 
                 const canDrop = !block.reqTool || (heldBlock && heldBlock.toolType === block.tool);
                 if (canDrop && block.drop) {
-                    if (!block.chance || Math.random() < block.chance) {
-                        spawnDrop(wx, wy, block.drop);
-                    }
+                    if (!block.chance || Math.random() < block.chance) spawnDrop(wx, wy, block.drop);
                 }
                 triggerSandPhysics(wx, wy - 1);
                 miningTarget = null;
@@ -1076,9 +1066,7 @@ function update() {
             if (dist < 48 && ent.pickupDelay === 0) {
                 ent.x += (player.x + player.w / 2 - ent.x) * 0.2;
                 ent.y += (player.y + player.h / 2 - ent.y) * 0.2;
-                if (dist < 20 && addItem(ent.itemId, 1)) {
-                    entities.splice(i, 1);
-                }
+                if (dist < 20 && addItem(ent.itemId, 1)) entities.splice(i, 1);
             }
         } else if (ent.type === 'falling_block') {
             moveEntity(ent);
@@ -1106,10 +1094,7 @@ function update() {
             if (ent.hurtTimer > 0) ent.hurtTimer--;
 
             const distToPlayer = player.x - ent.x;
-            if (Math.abs(distToPlayer) > 1200) {
-                entities.splice(i, 1);
-                continue;
-            }
+            if (Math.abs(distToPlayer) > 1200) { entities.splice(i, 1); continue; }
 
             if (ent.type === 'zombie') {
                 ent.vx = distToPlayer > 0 ? 1.8 : -1.8;
@@ -1126,9 +1111,7 @@ function update() {
 
             const prevX = ent.x;
             moveEntity(ent);
-            if (Math.abs(ent.x - prevX) < 0.2 && Math.abs(ent.vx) > 0.5 && ent.grounded) {
-                ent.vy = -9.5; // Auto-jump over blocks
-            }
+            if (Math.abs(ent.x - prevX) < 0.2 && Math.abs(ent.vx) > 0.5 && ent.grounded) ent.vy = -9.5;
         }
     }
 
@@ -1142,7 +1125,6 @@ function update() {
         if (p.life <= 0) particles.splice(i, 1);
     }
 
-    // Update HUD Text
     const px = Math.floor(player.x / TILE_SIZE);
     const py = Math.floor(player.y / TILE_SIZE);
     const held = player.inventory[player.selectedSlot];
@@ -1160,7 +1142,6 @@ function damagePlayer(amt) {
 
 // --- RENDERING ---
 function getSkyColor() {
-    // 0 = sunrise, 6000 = noon, 12000 = sunset, 18000 = midnight
     const cycle = Math.sin((worldTime / 24000) * Math.PI * 2);
     const dayFactor = Math.max(0, Math.min(1, (cycle + 0.3) * 1.4));
     const r = Math.floor(15 + dayFactor * 105);
@@ -1185,60 +1166,51 @@ function render() {
     const startRow = Math.max(0, Math.floor(camY / TILE_SIZE) - 1);
     const endRow = Math.min(WORLD_HEIGHT - 1, startRow + Math.ceil(canvas.height / TILE_SIZE) + 3);
 
-    // Collect torches for dynamic lighting
-    const torches = [];
+    const lightSources = [];
 
-    // Render Blocks
     for (let wx = startCol; wx <= endCol; wx++) {
         for (let wy = startRow; wy <= endRow; wy++) {
             const id = getBlock(wx, wy);
             if (id === 0) continue;
 
-            if (id === 14) torches.push({ x: wx * TILE_SIZE + 16, y: wy * TILE_SIZE + 16 });
+            if (BLOCKS[id].light) lightSources.push({ x: wx * TILE_SIZE + 16, y: wy * TILE_SIZE + 16, r: BLOCKS[id].light });
 
             const tex = textures[id];
             if (tex) {
+                if (id === 13) ctx.globalAlpha = 0.72; // Translucent Water
                 ctx.drawImage(tex, wx * TILE_SIZE, wy * TILE_SIZE, TILE_SIZE, TILE_SIZE);
+                ctx.globalAlpha = 1.0;
             }
 
-            // Underground / Night Shadowing
             let light = 1 - sky.darkness * 0.78;
-            if (wy > 55) {
-                light -= Math.min(0.85, (wy - 55) * 0.04);
-            }
-            if (light < 0.95) {
+            if (wy > 55) light -= Math.min(0.85, (wy - 55) * 0.04);
+            if (light < 0.95 && !BLOCKS[id].light) {
                 ctx.fillStyle = `rgba(0, 0, 10, ${Math.max(0, 0.92 - light)})`;
                 ctx.fillRect(wx * TILE_SIZE, wy * TILE_SIZE, TILE_SIZE, TILE_SIZE);
             }
         }
     }
 
-    // Torch Glow
-    torches.forEach(t => {
-        const grad = ctx.createRadialGradient(t.x, t.y, 4, t.x, t.y, TILE_SIZE * 5);
+    // Dynamic Torch / Glowstone / Jack o Lantern Glow
+    lightSources.forEach(t => {
+        const radius = TILE_SIZE * (t.r * 0.5);
+        const grad = ctx.createRadialGradient(t.x, t.y, 4, t.x, t.y, radius);
         grad.addColorStop(0, 'rgba(255, 200, 80, 0.45)');
         grad.addColorStop(1, 'rgba(255, 160, 0, 0)');
         ctx.fillStyle = grad;
-        ctx.fillRect(t.x - TILE_SIZE * 5, t.y - TILE_SIZE * 5, TILE_SIZE * 10, TILE_SIZE * 10);
+        ctx.fillRect(t.x - radius, t.y - radius, radius * 2, radius * 2);
     });
 
-    // Mining Crack Overlay
+    // Authentic 10-Stage Terrain.png Breaking Overlay
     if (miningTarget && miningProgress > 0) {
-        const stage = Math.floor(miningProgress * 5);
-        ctx.strokeStyle = 'rgba(0,0,0,0.75)';
-        ctx.lineWidth = 2;
         const mx = miningTarget.wx * TILE_SIZE;
         const my = miningTarget.wy * TILE_SIZE;
-        ctx.strokeRect(mx + 2, my + 2, TILE_SIZE - 4, TILE_SIZE - 4);
-        ctx.beginPath();
-        for (let s = 0; s <= stage; s++) {
-            ctx.moveTo(mx + 16, my + 16);
-            ctx.lineTo(mx + ((s * 13) % 32), my + ((s * 23) % 32));
+        const stage = Math.min(9, Math.floor(miningProgress * 10));
+        if (crackTextures[stage]) {
+            ctx.drawImage(crackTextures[stage], mx, my, TILE_SIZE, TILE_SIZE);
         }
-        ctx.stroke();
     }
 
-    // Block Hover Selection Box
     const hovered = getHoveredBlock();
     if (hovered.inReach && !craftingOpen) {
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
@@ -1261,11 +1233,11 @@ function render() {
             }
         } else if (ent.type === 'zombie') {
             ctx.fillStyle = ent.hurtTimer > 0 ? '#e74c3c' : '#2ecc71';
-            ctx.fillRect(ent.x + 3, ent.y, 16, 16); // Head
+            ctx.fillRect(ent.x + 3, ent.y, 16, 16);
             ctx.fillStyle = ent.hurtTimer > 0 ? '#e74c3c' : '#3498db';
-            ctx.fillRect(ent.x + 4, ent.y + 16, 14, 20); // Shirt
+            ctx.fillRect(ent.x + 4, ent.y + 16, 14, 20);
             ctx.fillStyle = '#34495e';
-            ctx.fillRect(ent.x + 5, ent.y + 36, 12, 16); // Pants
+            ctx.fillRect(ent.x + 5, ent.y + 36, 12, 16);
         } else if (ent.type === 'pig') {
             ctx.fillStyle = ent.hurtTimer > 0 ? '#e74c3c' : '#f8a5c2';
             ctx.fillRect(ent.x, ent.y + 6, 28, 12);
@@ -1278,25 +1250,20 @@ function render() {
     // Render Player (Steve)
     ctx.save();
     ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
-    if (player.invulnTimer > 0 && Math.floor(player.invulnTimer / 4) % 2 === 0) {
-        ctx.globalAlpha = 0.5;
-    }
+    if (player.invulnTimer > 0 && Math.floor(player.invulnTimer / 4) % 2 === 0) ctx.globalAlpha = 0.5;
     const legSwing = Math.sin(player.walkAnim) * 6;
-    // Legs
     ctx.fillStyle = '#2c3e50';
     ctx.fillRect(-6 + legSwing, 9, 6, 18);
     ctx.fillRect(0 - legSwing, 9, 6, 18);
-    // Torso
     ctx.fillStyle = '#00a8ff';
     ctx.fillRect(-7, -11, 14, 20);
-    // Head
     ctx.fillStyle = '#e0ac69';
     ctx.fillRect(-8, -27, 16, 16);
     ctx.fillStyle = '#4a2e16';
-    ctx.fillRect(-8, -27, 16, 5); // Hair
+    ctx.fillRect(-8, -27, 16, 5);
     ctx.fillStyle = '#fff';
-    ctx.fillRect(player.facing === 1 ? 2 : -6, -21, 4, 2); // Eye
-    // Arm & Held Item
+    ctx.fillRect(player.facing === 1 ? 2 : -6, -21, 4, 2);
+
     ctx.save();
     ctx.translate(0, -8);
     ctx.rotate((player.facing * -0.3) + (player.swingAnim * player.facing * 1.4));
@@ -1309,7 +1276,6 @@ function render() {
     ctx.restore();
     ctx.restore();
 
-    // Render Particles
     for (let p of particles) {
         ctx.fillStyle = p.color;
         ctx.fillRect(p.x, p.y, p.size, p.size);
