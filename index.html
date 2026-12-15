@@ -3,25 +3,25 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>UNIVERSAL TECH TREE // INCREMENTAL</title>
+<title>NEXUS // Universal Tech Tree</title>
 <style>
   :root {
-    --bg-deep: #05080f;
-    --bg-grid: rgba(0, 210, 255, 0.04);
-    --panel-bg: rgba(8, 14, 26, 0.88);
-    --border-dim: rgba(86, 128, 173, 0.35);
-    --cyan: #00e5ff;
-    --cyan-glow: rgba(0, 229, 255, 0.45);
-    --amber: #ffb300;
-    --amber-glow: rgba(255, 179, 0, 0.45);
-    --crimson: #ff2a55;
-    --crimson-glow: rgba(255, 42, 85, 0.45);
-    --emerald: #00ff88;
-    --emerald-glow: rgba(0, 255, 136, 0.4);
-    --text-main: #d8e6f3;
-    --text-muted: #68829e;
-    --font-mono: 'Consolas', 'Courier New', monospace;
-    --font-ui: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --bg-deep: #060911;
+    --bg-panel: rgba(10, 16, 28, 0.92);
+    --grid-line: rgba(56, 189, 248, 0.06);
+    --cyan: #38bdf8;
+    --cyan-glow: rgba(56, 189, 248, 0.45);
+    --amber: #f59e0b;
+    --amber-glow: rgba(245, 158, 11, 0.45);
+    --crimson: #f43f5e;
+    --crimson-glow: rgba(244, 63, 94, 0.45);
+    --emerald: #10b981;
+    --emerald-glow: rgba(16, 185, 129, 0.45);
+    --violet: #a855f7;
+    --violet-glow: rgba(168, 85, 247, 0.45);
+    --locked: #1e293b;
+    --text-main: #e2e8f0;
+    --text-dim: #64748b;
   }
 
   * {
@@ -29,50 +29,93 @@
     user-select: none;
     margin: 0;
     padding: 0;
+    font-family: 'Segoe UI', 'Roboto', 'Courier New', monospace;
   }
 
   body {
     background-color: var(--bg-deep);
     color: var(--text-main);
-    font-family: var(--font-ui);
     overflow: hidden;
     width: 100vw;
     height: 100vh;
   }
 
-  /* Tactical Ambient Background & Scanlines */
-  #bg-layer {
+  /* Tactical HUD Overlay */
+  #hud-top {
     position: fixed;
-    inset: 0;
-    background: 
-      radial-gradient(circle at 50% 45%, #0d1b33 0%, #05080f 75%),
-      linear-gradient(var(--bg-grid) 1px, transparent 1px),
-      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
-    background-size: 100% 100%, 40px 40px, 40px 40px;
-    z-index: 0;
-  }
-
-  #scanlines {
-    position: fixed;
-    inset: 0;
-    background: repeating-linear-gradient(
-      0deg,
-      rgba(0, 0, 0, 0.18),
-      rgba(0, 0, 0, 0.18) 1px,
-      transparent 1px,
-      transparent 3px
-    );
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 64px;
+    background: linear-gradient(180deg, rgba(6,9,17,0.95) 0%, rgba(6,9,17,0) 100%);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 28px;
+    z-index: 20;
     pointer-events: none;
-    z-index: 100;
   }
 
-  /* Interactive Viewport Canvas */
+  .hud-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    pointer-events: auto;
+  }
+
+  .hud-title h1 {
+    font-size: 1.25rem;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-shadow: 0 0 12px var(--cyan-glow);
+    font-weight: 600;
+  }
+
+  .hud-stats {
+    display: flex;
+    gap: 24px;
+    pointer-events: auto;
+    background: var(--bg-panel);
+    border: 1px solid rgba(56, 189, 248, 0.25);
+    padding: 8px 20px;
+    border-radius: 2px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.6);
+  }
+
+  .stat-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+  }
+
+  .stat-label {
+    font-size: 0.65rem;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .stat-val {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-val.cyan { color: var(--cyan); text-shadow: 0 0 8px var(--cyan-glow); }
+  .stat-val.amber { color: var(--amber); text-shadow: 0 0 8px var(--amber-glow); }
+
+  /* Viewport & Pan/Zoom Canvas */
   #viewport {
-    position: absolute;
-    inset: 0;
+    width: 100vw;
+    height: 100vh;
     cursor: grab;
-    z-index: 1;
-    overflow: hidden;
+    position: relative;
+    background-image: 
+      radial-gradient(circle at 50% 50%, #0f172a 0%, #060911 85%),
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
   }
 
   #viewport:active {
@@ -81,196 +124,100 @@
 
   #world {
     position: absolute;
-    width: 2400px;
-    height: 1800px;
+    top: 0;
+    left: 0;
     transform-origin: 0 0;
+    will-change: transform;
   }
 
-  #wires-svg {
+  #connections-svg {
     position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+    top: 0;
+    left: 0;
+    width: 4000px;
+    height: 4000px;
     pointer-events: none;
+    overflow: visible;
   }
 
-  /* Circuit Paths */
-  .wire-bg {
-    fill: none;
-    stroke: rgba(86, 128, 173, 0.22);
-    stroke-width: 2;
-  }
-
-  .wire-active {
-    fill: none;
-    stroke: var(--cyan);
-    stroke-width: 2.2;
-    filter: drop-shadow(0 0 4px var(--cyan-glow));
-    transition: stroke 0.3s;
-  }
-
-  .wire-active.branch-combat {
-    stroke: var(--crimson);
-    filter: drop-shadow(0 0 4px var(--crimson-glow));
-  }
-
-  .wire-active.branch-industry {
-    stroke: var(--amber);
-    filter: drop-shadow(0 0 4px var(--amber-glow));
-  }
-
-  .wire-active.branch-quantum {
-    stroke: var(--emerald);
-    filter: drop-shadow(0 0 4px var(--emerald-glow));
-  }
-
-  /* Central Core Hub (Inspired by Image 2) */
-  .core-hub {
-    position: absolute;
-    left: 1120px;
-    top: 840px;
-    width: 160px;
-    background: var(--panel-bg);
-    border: 1px solid var(--cyan);
-    box-shadow: 0 0 20px rgba(0, 229, 255, 0.15), inset 0 0 12px rgba(0, 229, 255, 0.1);
-    padding: 8px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    z-index: 5;
-  }
-
-  .core-tier {
-    background: rgba(0, 229, 255, 0.12);
-    border: 1px solid rgba(0, 229, 255, 0.4);
-    color: var(--cyan);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: bold;
-    text-align: center;
-    padding: 4px 0;
-    letter-spacing: 1.5px;
-    text-transform: uppercase;
-  }
-
-  .core-tier.active {
-    background: #c8e668;
-    color: #090d14;
-    border-color: #e4ff8c;
-    box-shadow: 0 0 10px rgba(200, 230, 104, 0.5);
-  }
-
-  /* Tech Nodes (Inspired by Image 1 & 2) */
+  /* Tech Nodes */
   .node {
     position: absolute;
-    width: 116px;
-    height: 116px;
-    background: rgba(10, 16, 28, 0.85);
-    border: 1px solid var(--border-dim);
+    transform: translate(-50%, -50%);
+    background: rgba(11, 17, 30, 0.92);
+    border: 1px solid #334155;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.15s;
+    cursor: pointer;
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-    padding: 7px 8px;
-    cursor: pointer;
-    transition: transform 0.15s ease, border-color 0.2s, box-shadow 0.2s, opacity 0.3s;
-    z-index: 4;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
   }
 
-  .node::before {
-    content: '';
-    position: absolute;
-    top: -1px;
-    left: -1px;
-    width: 8px;
-    height: 8px;
-    border-top: 2px solid currentColor;
-    border-left: 2px solid currentColor;
-    opacity: 0.7;
+  .node.rect {
+    width: 124px;
+    height: 92px;
+    border-radius: 2px;
   }
 
-  .node::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    right: -1px;
-    width: 8px;
-    height: 8px;
-    border-bottom: 2px solid currentColor;
-    border-right: 2px solid currentColor;
-    opacity: 0.7;
+  .node.circle {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+  }
+
+  .node.core {
+    width: 150px;
+    height: 110px;
+    border-radius: 3px;
+    border-width: 2px;
   }
 
   .node.locked {
     opacity: 0.35;
-    filter: grayscale(85%);
+    filter: grayscale(100%);
+    border-color: #1e293b;
   }
 
   .node.available {
-    opacity: 0.95;
+    opacity: 1;
     border-color: rgba(255, 255, 255, 0.35);
   }
 
-  .node.affordable {
-    border-color: var(--amber);
-    box-shadow: 0 0 14px rgba(255, 179, 0, 0.25), inset 0 0 10px rgba(255, 179, 0, 0.12);
-  }
-
   .node.unlocked {
-    border-color: var(--cyan);
-    background: rgba(12, 24, 42, 0.92);
-    box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);
+    opacity: 1;
   }
 
-  .node.unlocked.branch-combat {
-    border-color: var(--crimson);
-    box-shadow: 0 0 15px rgba(255, 42, 85, 0.25);
-  }
-
-  .node.unlocked.branch-industry {
-    border-color: var(--amber);
-    box-shadow: 0 0 15px rgba(255, 179, 0, 0.25);
-  }
-
-  .node.unlocked.branch-quantum {
-    border-color: var(--emerald);
-    box-shadow: 0 0 15px rgba(0, 255, 136, 0.25);
-  }
-
-  .node.selected, .node:hover {
-    transform: scale(1.06);
+  .node.selected {
+    transform: translate(-50%, -50%) scale(1.08);
     z-index: 10;
-    border-color: #ffffff;
-    box-shadow: 0 0 22px rgba(255, 179, 0, 0.65);
   }
+
+  /* Branch Colors */
+  .node[data-branch="core"].unlocked, .node[data-branch="core"].selected { border-color: var(--cyan); box-shadow: 0 0 18px var(--cyan-glow); }
+  .node[data-branch="compute"].unlocked, .node[data-branch="compute"].selected { border-color: var(--cyan); box-shadow: 0 0 15px var(--cyan-glow); }
+  .node[data-branch="energy"].unlocked, .node[data-branch="energy"].selected { border-color: var(--amber); box-shadow: 0 0 15px var(--amber-glow); }
+  .node[data-branch="matter"].unlocked, .node[data-branch="matter"].selected { border-color: var(--crimson); box-shadow: 0 0 15px var(--crimson-glow); }
+  .node[data-branch="quantum"].unlocked, .node[data-branch="quantum"].selected { border-color: var(--violet); box-shadow: 0 0 15px var(--violet-glow); }
+  .node[data-branch="omega"].unlocked, .node[data-branch="omega"].selected { border-color: var(--emerald); box-shadow: 0 0 18px var(--emerald-glow); }
 
   .node-header {
+    width: 100%;
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    font-family: var(--font-mono);
-    font-size: 9.5px;
+    font-size: 0.62rem;
     letter-spacing: 0.5px;
+    color: var(--text-dim);
     text-transform: uppercase;
-    color: var(--text-main);
-    white-space: nowrap;
-    overflow: hidden;
+    margin-bottom: 4px;
   }
 
-  .node-title {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .node-lvl {
-    color: var(--cyan);
-    font-weight: bold;
-    margin-left: 4px;
-  }
+  .node.circle .node-header { display: none; }
 
   .node-icon {
-    width: 48px;
-    height: 48px;
-    margin: 0 auto;
+    width: 34px;
+    height: 34px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -279,522 +226,809 @@
   .node-icon svg {
     width: 100%;
     height: 100%;
-    stroke-width: 1.6;
+    stroke-width: 1.75;
     fill: none;
   }
 
-  .node-footer {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-family: var(--font-mono);
-    font-size: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    padding-top: 3px;
-  }
-
-  .node-tag {
-    padding: 1px 4px;
-    font-size: 8.5px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 2px;
-  }
-
-  .node-cost {
-    color: var(--amber);
-    font-weight: bold;
-  }
-
-  .node.maxed .node-cost {
-    color: var(--emerald);
-  }
-
-  /* HUD Overlay */
-  #hud-top {
-    position: fixed;
-    top: 22px;
-    left: 28px;
-    z-index: 20;
-    pointer-events: none;
-  }
-
-  .hud-title {
-    font-family: var(--font-mono);
-    font-size: 22px;
-    letter-spacing: 3px;
-    color: var(--cyan);
-    text-shadow: 0 0 12px var(--cyan-glow);
-    font-weight: 600;
-  }
-
-  .hud-subtitle {
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: var(--text-muted);
-    letter-spacing: 1.5px;
-    margin-top: 2px;
-  }
-
-  #resource-bar {
-    display: flex;
-    gap: 14px;
-    margin-top: 14px;
-    pointer-events: auto;
-  }
-
-  .res-card {
-    background: var(--panel-bg);
-    border: 1px solid var(--border-dim);
-    padding: 8px 14px;
-    min-width: 145px;
-    backdrop-filter: blur(4px);
-  }
-
-  .res-label {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--text-muted);
+  .node-lvl {
+    font-size: 0.65rem;
+    margin-top: 4px;
+    font-weight: 700;
     letter-spacing: 1px;
   }
 
-  .res-val {
-    font-family: var(--font-mono);
-    font-size: 18px;
-    font-weight: bold;
-    color: #fff;
-    margin-top: 2px;
-  }
-
-  .res-rate {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--cyan);
-  }
-
-  /* Manual Harvest / Overclock Trigger */
-  #manual-btn {
-    background: rgba(0, 229, 255, 0.12);
-    border: 1px solid var(--cyan);
-    color: var(--cyan);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: bold;
-    letter-spacing: 1px;
-    padding: 0 18px;
-    cursor: pointer;
-    transition: all 0.12s;
-    text-transform: uppercase;
-    box-shadow: 0 0 12px rgba(0, 229, 255, 0.15);
-  }
-
-  #manual-btn:hover {
-    background: rgba(0, 229, 255, 0.25);
-    box-shadow: 0 0 18px var(--cyan-glow);
-  }
-
-  #manual-btn:active {
-    transform: scale(0.96);
-  }
-
-  /* Inspector Panel (Right Side - Inspired by Image 2) */
+  /* Inspector Panel (Right Side - Cyberpunk / Tactical style) */
   #inspector {
     position: fixed;
-    top: 28px;
     right: 28px;
-    width: 330px;
-    background: var(--panel-bg);
-    border: 1px solid var(--border-dim);
-    border-top: 2px solid var(--cyan);
-    padding: 18px;
+    top: 90px;
+    width: 320px;
+    background: var(--bg-panel);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.85);
+    padding: 20px;
     z-index: 20;
-    backdrop-filter: blur(6px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(8px);
   }
 
-  .insp-header-bar {
-    background: #c8e668;
-    color: #090d14;
-    font-family: var(--font-mono);
-    font-weight: bold;
-    font-size: 14px;
-    padding: 5px 10px;
+  .inspector-tag {
+    font-size: 0.65rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: inline-block;
+    padding: 2px 6px;
+    background: rgba(255,255,255,0.06);
+  }
+
+  #ins-title {
+    font-size: 1.15rem;
+    font-weight: 700;
     letter-spacing: 1px;
-    text-transform: uppercase;
-    display: flex;
-    justify-content: space-between;
+    margin-bottom: 10px;
+    color: #fff;
   }
 
-  .insp-branch {
-    font-family: var(--font-mono);
-    font-size: 10px;
-    color: var(--cyan);
-    letter-spacing: 1.5px;
-    margin-top: 8px;
-    text-transform: uppercase;
-  }
-
-  .insp-desc {
-    font-size: 13px;
+  #ins-desc {
+    font-size: 0.82rem;
     line-height: 1.45;
-    color: #b8cde0;
-    margin: 10px 0 14px 0;
-    min-height: 40px;
+    color: #94a3b8;
+    margin-bottom: 16px;
+    min-height: 48px;
   }
 
-  .insp-stats {
-    border-top: 1px solid rgba(255, 255, 255, 0.1);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  .ins-metrics {
+    border-top: 1px solid rgba(255,255,255,0.08);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
     padding: 10px 0;
-    margin-bottom: 14px;
+    margin-bottom: 16px;
     display: flex;
     flex-direction: column;
     gap: 6px;
-    font-family: var(--font-mono);
-    font-size: 11.5px;
+    font-size: 0.8rem;
   }
 
-  .stat-row {
+  .metric-row {
     display: flex;
     justify-content: space-between;
   }
 
-  .stat-row span:first-child {
-    color: var(--text-muted);
-  }
+  .metric-row span:first-child { color: var(--text-dim); }
+  .metric-row span:last-child { font-weight: 600; color: var(--text-main); }
 
-  .stat-row span:last-child {
-    color: #fff;
-    font-weight: bold;
-  }
-
-  #upgrade-btn {
+  #buy-btn {
     width: 100%;
-    padding: 11px;
-    background: rgba(255, 179, 0, 0.15);
-    border: 1px solid var(--amber);
-    color: var(--amber);
-    font-family: var(--font-mono);
-    font-size: 13px;
-    font-weight: bold;
-    letter-spacing: 1.5px;
-    cursor: pointer;
+    padding: 12px;
+    background: rgba(56, 189, 248, 0.12);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font-weight: 700;
+    letter-spacing: 2px;
     text-transform: uppercase;
+    cursor: pointer;
     transition: all 0.15s;
   }
 
-  #upgrade-btn:hover:not(:disabled) {
-    background: var(--amber);
-    color: #05080f;
-    box-shadow: 0 0 18px var(--amber-glow);
+  #buy-btn:hover:not(:disabled) {
+    background: var(--cyan);
+    color: #060911;
+    box-shadow: 0 0 18px var(--cyan-glow);
   }
 
-  #upgrade-btn:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-    border-color: var(--text-muted);
-    color: var(--text-muted);
+  #buy-btn:disabled {
+    border-color: #334155;
+    color: #475569;
     background: transparent;
+    cursor: not-allowed;
   }
 
-  /* Bottom Control Prompt Bar (Inspired by Image 1 & 2) */
+  /* Bottom Controls & Manual Pulse */
   #hud-bottom {
     position: fixed;
-    bottom: 18px;
+    bottom: 20px;
     left: 28px;
     right: 28px;
     display: flex;
     justify-content: space-between;
-    align-items: center;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    color: #9cb4cc;
-    z-index: 20;
+    align-items: flex-end;
     pointer-events: none;
+    z-index: 20;
   }
 
-  .controls-group {
+  .controls-hint {
+    font-size: 0.72rem;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+    background: rgba(6, 9, 17, 0.8);
+    padding: 6px 12px;
+    border-left: 2px solid var(--cyan);
+  }
+
+  .action-bar {
     display: flex;
-    gap: 18px;
-    background: rgba(5, 8, 15, 0.75);
-    padding: 6px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 12px;
     pointer-events: auto;
   }
 
-  .key-badge {
-    display: inline-block;
-    border: 1px solid var(--cyan);
-    color: var(--cyan);
-    border-radius: 50%;
-    width: 16px;
-    height: 16px;
-    text-align: center;
-    line-height: 14px;
-    font-size: 9px;
-    margin-right: 5px;
-  }
-
-  .action-link {
-    cursor: pointer;
+  .hud-btn {
+    background: var(--bg-panel);
+    border: 1px solid rgba(255,255,255,0.2);
     color: var(--text-main);
-    transition: color 0.15s;
+    padding: 10px 18px;
+    font-size: 0.78rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: 0.15s;
   }
 
-  .action-link:hover {
+  .hud-btn:hover {
+    border-color: var(--cyan);
     color: var(--cyan);
+  }
+
+  .hud-btn.pulse {
+    border-color: var(--amber);
+    color: var(--amber);
+  }
+
+  .hud-btn.pulse:hover {
+    background: var(--amber);
+    color: #060911;
+    box-shadow: 0 0 15px var(--amber-glow);
+  }
+
+  /* Floating gain text */
+  .float-text {
+    position: fixed;
+    pointer-events: none;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--amber);
+    text-shadow: 0 0 8px var(--amber-glow);
+    animation: floatUp 0.9s ease-out forwards;
+    z-index: 50;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0); }
+    100% { opacity: 0; transform: translateY(-35px); }
   }
 </style>
 </head>
 <body>
 
-<div id="bg-layer"></div>
-<div id="scanlines"></div>
-
-<!-- Top Left Tactical Header & Resource Readout -->
 <div id="hud-top">
-  <div class="hud-title">UNIVERSAL TECH TREE</div>
-  <div class="hud-subtitle">SYSTEM ARCHITECTURE // SECTOR 07</div>
-  <div id="resource-bar">
-    <div class="res-card">
-      <div class="res-label">RESEARCH DATA [RD]</div>
-      <div class="res-val" id="res-data">0</div>
-      <div class="res-rate" id="rate-data">+1.0 / sec</div>
+  <div class="hud-title">
+    <h1>SYSTEM // TECH TREE</h1>
+  </div>
+  <div class="hud-stats">
+    <div class="stat-block">
+      <span class="stat-label">Data Flux</span>
+      <span class="stat-val cyan" id="res-data">10</span>
     </div>
-    <div class="res-card">
-      <div class="res-label">ALLOY CREDITS [CR]</div>
-      <div class="res-val" id="res-credits" style="color: var(--amber);">0</div>
-      <div class="res-rate" id="rate-credits" style="color: var(--amber);">+0.0 / sec</div>
+    <div class="stat-block">
+      <span class="stat-label">Generation / Sec</span>
+      <span class="stat-val" id="res-rate">0.0 /s</span>
     </div>
-    <div class="res-card">
-      <div class="res-label">QUANTUM CORES [QC]</div>
-      <div class="res-val" id="res-quantum" style="color: var(--emerald);">0</div>
-      <div class="res-rate" id="rate-quantum" style="color: var(--emerald);">+0.00 / sec</div>
+    <div class="stat-block">
+      <span class="stat-label">Singularity Shards</span>
+      <span class="stat-val amber" id="res-shards">0</span>
     </div>
-    <button id="manual-btn" onclick="manualPing()">[ PING TELEMETRY ]<br><span style="font-size:9px;font-weight:normal;">+<span id="click-val">1</span> RD</span></button>
   </div>
 </div>
 
-<!-- Right Inspector Panel -->
-<div id="inspector">
-  <div class="insp-header-bar">
-    <span id="insp-name">CORE UPLINK</span>
-    <span id="insp-lvl">LV. 0/10</span>
-  </div>
-  <div class="insp-branch" id="insp-branch">SYSTEMS // BASIC</div>
-  <div class="insp-desc" id="insp-desc">Select any node on the schematic grid to inspect telemetry and initialize upgrades.</div>
-  <div class="insp-stats">
-    <div class="stat-row">
-      <span>CURRENT OUTPUT</span>
-      <span id="insp-cur">--</span>
-    </div>
-    <div class="stat-row">
-      <span>NEXT UPGRADE</span>
-      <span id="insp-next" style="color: var(--cyan);">--</span>
-    </div>
-    <div class="stat-row">
-      <span>REQUIRED COST</span>
-      <span id="insp-cost" style="color: var(--amber);">--</span>
-    </div>
-  </div>
-  <button id="upgrade-btn" onclick="buySelected()">INITIALIZE RESEARCH</button>
-</div>
-
-<!-- Interactive Pan/Zoom Tree Viewport -->
 <div id="viewport">
   <div id="world">
-    <svg id="wires-svg"></svg>
-    <div class="core-hub">
-      <div class="core-tier" id="tier-3">ASCENSION</div>
-      <div class="core-tier" id="tier-2">TACTICAL</div>
-      <div class="core-tier active" id="tier-1">FOUNDATION</div>
-    </div>
+    <svg id="connections-svg"></svg>
     <div id="nodes-container"></div>
   </div>
 </div>
 
-<!-- Bottom Console Bar -->
-<div id="hud-bottom">
-  <div class="controls-group">
-    <span><span class="key-badge">L</span>SELECT / UPGRADE</span>
-    <span><span class="key-badge">M</span>DRAG TO PAN</span>
-    <span><span class="key-badge">W</span>SCROLL TO ZOOM</span>
+<div id="inspector">
+  <div class="inspector-tag" id="ins-branch">CORE ARCHITECTURE</div>
+  <div id="ins-title">NODE_01 // KERNEL</div>
+  <div id="ins-desc">Select any node on the schematic grid to inspect specifications and allocate Data Flux.</div>
+  <div class="ins-metrics">
+    <div class="metric-row">
+      <span>STATUS</span>
+      <span id="ins-status">ONLINE</span>
+    </div>
+    <div class="metric-row">
+      <span>RANK</span>
+      <span id="ins-rank">0 / 1</span>
+    </div>
+    <div class="metric-row">
+      <span>EFFECT</span>
+      <span id="ins-effect">+1.0 Data/s</span>
+    </div>
+    <div class="metric-row">
+      <span>ALLOCATION COST</span>
+      <span id="ins-cost">10 DATA</span>
+    </div>
   </div>
-  <div class="controls-group">
-    <span class="action-link" onclick="centerCamera()">[ CENTER VIEW ]</span>
-    <span class="action-link" onclick="saveGame()">[ SAVE ]</span>
-    <span class="action-link" style="color: var(--crimson);" onclick="hardReset()">[ WIPE DATA ]</span>
+  <button id="buy-btn">INITIALIZE NODE</button>
+</div>
+
+<div id="hud-bottom">
+  <div class="controls-hint">
+    [DRAG] PAN GRID &nbsp;|&nbsp; [SCROLL] ZOOM &nbsp;|&nbsp; [CLICK] INSPECT NODE
+  </div>
+  <div class="action-bar">
+    <button class="hud-btn pulse" id="manual-pulse-btn">MANUAL PULSE (+1)</button>
+    <button class="hud-btn" id="center-btn">RE-CENTER</button>
+    <button class="hud-btn" id="reset-btn">WIPE SAVE</button>
   </div>
 </div>
 
 <script>
-// --- VECTOR ICON LIBRARY (Tactical HUD Wireframes) ---
+/**
+ * UNIVERSAL TECH TREE INCREMENTAL ENGINE
+ * Purely geometric vector iconography + orthogonal & radial circuit routing.
+ */
+
 const ICONS = {
-  radar: `<svg viewBox="0 0 48 48" stroke="currentColor"><circle cx="24" cy="24" r="18" stroke-dasharray="4 3"/><circle cx="24" cy="24" r="10"/><line x1="24" y1="24" x2="38" y2="12"/><circle cx="24" cy="24" r="2" fill="currentColor"/></svg>`,
-  chip: `<svg viewBox="0 0 48 48" stroke="currentColor"><rect x="13" y="13" width="22" height="22" rx="2"/><rect x="18" y="18" width="12" height="12"/><path d="M18 8v5M24 8v5M30 8v5M18 35v5M24 35v5M30 35v5M8 18h5M8 24h5M8 30h5M35 18h5M35 24h5M35 30h5"/></svg>`,
-  jet: `<svg viewBox="0 0 48 48" stroke="currentColor"><polygon points="24,6 28,20 42,28 42,32 28,29 27,38 33,42 33,44 24,41 15,44 15,42 21,38 20,29 6,32 6,28 20,20"/></svg>`,
-  missile: `<svg viewBox="0 0 48 48" stroke="currentColor"><path d="M24 6 L28 14 L28 36 L33 41 L33 43 L24 40 L15 43 L15 41 L20 36 L20 14 Z"/><line x1="24" y1="14" x2="24" y2="36"/></svg>`,
-  foundry: `<svg viewBox="0 0 48 48" stroke="currentColor"><polygon points="8,38 8,20 18,26 18,20 28,26 28,14 40,14 40,38"/><rect x="14" y="30" width="6" height="8"/><rect x="26" y="30" width="6" height="8"/></svg>`,
-  reactor: `<svg viewBox="0 0 48 48" stroke="currentColor"><circle cx="24" cy="24" r="6"/><ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(30 24 24)"/><ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(-30 24 24)"/><ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(90 24 24)"/></svg>`,
-  satellite: `<svg viewBox="0 0 48 48" stroke="currentColor"><rect x="20" y="18" width="8" height="12"/><rect x="6" y="20" width="11" height="8"/><rect x="31" y="20" width="11" height="8"/><line x1="17" y1="24" x2="20" y2="24"/><line x1="28" y1="24" x2="31" y2="24"/><path d="M20 34 Q24 39 28 34"/></svg>`,
-  quantum: `<svg viewBox="0 0 48 48" stroke="currentColor"><polygon points="24,6 40,15 40,33 24,42 8,33 8,15"/><polygon points="24,13 34,19 34,29 24,35 14,29 14,19"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg>`,
-  dyson: `<svg viewBox="0 0 48 48" stroke="currentColor"><circle cx="24" cy="24" r="9" fill="currentColor" fill-opacity="0.2"/><circle cx="24" cy="24" r="16" stroke-dasharray="6 4"/><circle cx="24" cy="24" r="21" stroke-dasharray="2 4"/></svg>`
+  core: `<svg viewBox="0 0 24 24" stroke="currentColor"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="9"/><line x1="12" y1="15" x2="12" y2="22"/></svg>`,
+  chip: `<svg viewBox="0 0 24 24" stroke="currentColor"><rect x="6" y="6" width="12" height="12" rx="1"/><line x1="9" y1="2" x2="9" y2="6"/><line x1="15" y1="2" x2="15" y2="6"/><line x1="9" y1="18" x2="9" y2="22"/><line x1="15" y1="18" x2="15" y2="22"/><line x1="2" y1="9" x2="6" y2="9"/><line x1="2" y1="15" x2="6" y2="15"/><line x1="18" y1="9" x2="22" y2="9"/><line x1="18" y1="15" x2="22" y2="15"/></svg>`,
+  bolt: `<svg viewBox="0 0 24 24" stroke="currentColor"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>`,
+  atom: `<svg viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="2"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(45 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-45 12 12)"/></svg>`,
+  cube: `<svg viewBox="0 0 24 24" stroke="currentColor"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>`,
+  wave: `<svg viewBox="0 0 24 24" stroke="currentColor"><polyline points="2 12 6 12 9 4 15 20 18 12 22 12"/></svg>`,
+  target: `<svg viewBox="0 0 24 24" stroke="currentColor"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><line x1="12" y1="1" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="1" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="23" y2="12"/></svg>`,
+  prism: `<svg viewBox="0 0 24 24" stroke="currentColor"><polygon points="12 3 22 20 2 20"/><line x1="12" y1="3" x2="12" y2="20"/></svg>`
 };
 
-// --- UNIVERSAL TECH TREE DATABASE ---
-// Coordinates centered around Core Hub at (1200, 900)
+const BRANCH_COLORS = {
+  core: '#38bdf8',
+  compute: '#38bdf8',
+  energy: '#f59e0b',
+  matter: '#f43f5e',
+  quantum: '#a855f7',
+  omega: '#10b981'
+};
+
+// Tech Tree Definition (Coordinates centered around 2000, 2000)
 const TECH_NODES = [
-  // NORTH BRANCH: DATA & AI (CYAN)
+  // CENTRAL ROOT
   {
-    id: 'uplink', name: 'DATA UPLINK', branch: 'systems', tag: 'SYS', icon: 'radar',
-    x: 1142, y: 670, req: [], maxLvl: 15,
-    costType: 'data', baseCost: 10, costMult: 1.45,
-    desc: 'Establishes continuous orbital telemetry streams, passively generating Research Data.',
-    effectText: (lvl) => `+${(lvl * 1.5).toFixed(1)} RD/sec`,
-    onTick: (lvl, dt, state) => { state.data += lvl * 1.5 * dt; }
-  },
-  {
-    id: 'overclock', name: 'NEURAL PING', branch: 'systems', tag: 'CLK', icon: 'chip',
-    x: 960, y: 670, req: ['uplink'], maxLvl: 12,
-    costType: 'data', baseCost: 35, costMult: 1.6,
-    desc: 'Amplifies manual telemetry ping throughput and boosts passive data harmonics by 15% per level.',
-    effectText: (lvl) => `+${lvl * 3} Click / +${lvl * 15}% RD`,
-    getClickBonus: (lvl) => lvl * 3,
-    getDataMult: (lvl) => 1 + (lvl * 0.15)
-  },
-  {
-    id: 'sat_net', name: 'RECON ARRAY', branch: 'systems', tag: 'ORB', icon: 'satellite',
-    x: 1142, y: 500, req: ['uplink'], maxLvl: 15,
-    costType: 'data', baseCost: 120, costMult: 1.5,
-    desc: 'Deploys low-orbit sensor constellations that rapidly scan deep-space anomalies.',
-    effectText: (lvl) => `+${(lvl * 8).toFixed(1)} RD/sec`,
-    onTick: (lvl, dt, state) => { state.data += lvl * 8 * dt; }
-  },
-  {
-    id: 'ai_core', name: 'SYNTHETIC AI', branch: 'systems', tag: 'AI', icon: 'chip',
-    x: 1320, y: 500, req: ['sat_net'], maxLvl: 10,
-    costType: 'credits', baseCost: 150, costMult: 1.75,
-    desc: 'Autonomous heuristic algorithms optimize all resource synthesis across every branch.',
-    effectText: (lvl) => `+${lvl * 25}% Global Output`,
-    getGlobalMult: (lvl) => 1 + (lvl * 0.25)
+    id: 'core_init',
+    name: 'PRIME KERNEL',
+    branch: 'core',
+    shape: 'core',
+    x: 2000, y: 2000,
+    icon: 'core',
+    maxLevel: 1,
+    baseCost: 10,
+    costMult: 1,
+    desc: 'Initializes autonomous data synthesis. Generates baseline Data Flux every second.',
+    effectText: '+1.0 Base Data/sec',
+    req: []
   },
 
-  // WEST BRANCH: INDUSTRY & ALLOYS (AMBER)
+  // NORTH-WEST / WEST: COMPUTE BRANCH (Cyan - Orthogonal Tactical Layout)
   {
-    id: 'smelter', name: 'AUTO FOUNDRY', branch: 'industry', tag: 'IND', icon: 'foundry',
-    x: 940, y: 842, req: ['uplink'], maxLvl: 15,
-    costType: 'data', baseCost: 50, costMult: 1.5,
-    desc: 'Refines raw asteroid slag into standardized Alloy Credits for heavy construction.',
-    effectText: (lvl) => `+${(lvl * 2.0).toFixed(1)} CR/sec`,
-    onTick: (lvl, dt, state) => { state.credits += lvl * 2.0 * dt; }
+    id: 'comp_clock',
+    name: 'CLOCK OVERDRIVE',
+    branch: 'compute',
+    shape: 'rect',
+    x: 1760, y: 1860,
+    icon: 'chip',
+    maxLevel: 10,
+    baseCost: 15,
+    costMult: 1.55,
+    desc: 'Increases processing cycles across all active logic gates.',
+    effectText: '+1.5 Data/sec per rank',
+    req: ['core_init']
   },
   {
-    id: 'nanolathe', name: 'NANO-LATHE', branch: 'industry', tag: 'FAB', icon: 'chip',
-    x: 760, y: 760, req: ['smelter'], maxLvl: 12,
-    costType: 'credits', baseCost: 80, costMult: 1.6,
-    desc: 'Molecular assembly lines double Alloy Credit yield and feed surplus telemetry to labs.',
-    effectText: (lvl) => `+${(lvl * 6.5).toFixed(1)} CR/sec`,
-    onTick: (lvl, dt, state) => { state.credits += lvl * 6.5 * dt; }
+    id: 'comp_thread',
+    name: 'PARALLEL THREADS',
+    branch: 'compute',
+    shape: 'circle',
+    x: 1560, y: 1860,
+    icon: 'wave',
+    maxLevel: 5,
+    baseCost: 85,
+    costMult: 2.1,
+    desc: 'Splits execution pipelines into concurrent subroutines.',
+    effectText: 'x1.25 Global Output per rank',
+    req: ['comp_clock']
   },
   {
-    id: 'reactor', name: 'FUSION GRID', branch: 'industry', tag: 'PWR', icon: 'reactor',
-    x: 760, y: 930, req: ['smelter'], maxLvl: 10,
-    costType: 'credits', baseCost: 220, costMult: 1.7,
-    desc: 'High-density magnetic confinement reactors supercharge industrial and research throughput.',
-    effectText: (lvl) => `+${lvl * 20}% CR & RD/sec`,
-    getDataMult: (lvl) => 1 + (lvl * 0.20),
-    getCreditMult: (lvl) => 1 + (lvl * 0.20)
+    id: 'comp_cache',
+    name: 'NEURAL CACHE',
+    branch: 'compute',
+    shape: 'rect',
+    x: 1760, y: 1680,
+    icon: 'cube',
+    maxLevel: 8,
+    baseCost: 120,
+    costMult: 1.7,
+    desc: 'Stores predictive heuristics to amplify manual pulse operations.',
+    effectText: '+5 Manual Pulse yield per rank',
+    req: ['comp_clock']
+  },
+  {
+    id: 'comp_ai',
+    name: 'HEURISTIC ENGINE',
+    branch: 'compute',
+    shape: 'rect',
+    x: 1560, y: 1680,
+    icon: 'target',
+    maxLevel: 5,
+    baseCost: 650,
+    costMult: 2.4,
+    desc: 'Self-optimizing algorithms continuously refine data compression.',
+    effectText: '+12.0 Base Data/sec per rank',
+    req: ['comp_thread', 'comp_cache']
   },
 
-  // EAST BRANCH: AEROSPACE & BALLISTICS (CRIMSON)
+  // NORTH-EAST: ENERGY BRANCH (Amber - High-Output Reactors)
   {
-    id: 'interceptor', name: 'INTERCEPTOR', branch: 'combat', tag: 'AIR', icon: 'jet',
-    x: 1340, y: 842, req: ['uplink'], maxLvl: 15,
-    costType: 'data', baseCost: 75, costMult: 1.55,
-    desc: 'Launches autonomous strike craft to secure high-yield salvage sectors.',
-    effectText: (lvl) => `+${(lvl * 4.5).toFixed(1)} RD & +${(lvl * 1.5).toFixed(1)} CR/s`,
-    onTick: (lvl, dt, state) => {
-      state.data += lvl * 4.5 * dt;
-      state.credits += lvl * 1.5 * dt;
-    }
+    id: 'eng_cap',
+    name: 'FLUX CAPACITOR',
+    branch: 'energy',
+    shape: 'rect',
+    x: 2240, y: 1860,
+    icon: 'bolt',
+    maxLevel: 10,
+    baseCost: 25,
+    costMult: 1.6,
+    desc: 'Channels raw voltage directly into synthesis arrays.',
+    effectText: '+3.0 Data/sec per rank',
+    req: ['core_init']
   },
   {
-    id: 'ordnance', name: 'RAIL ORDNANCE', branch: 'combat', tag: 'WPN', icon: 'missile',
-    x: 1520, y: 760, req: ['interceptor'], maxLvl: 12,
-    costType: 'credits', baseCost: 140, costMult: 1.65,
-    desc: 'Kinetic bombardment clears orbital debris fields, yielding heavy Alloy bounties.',
-    effectText: (lvl) => `+${(lvl * 14).toFixed(1)} CR/sec`,
-    onTick: (lvl, dt, state) => { state.credits += lvl * 14 * dt; }
+    id: 'eng_grid',
+    name: 'SUPERCONDUCTOR',
+    branch: 'energy',
+    shape: 'circle',
+    x: 2440, y: 1860,
+    icon: 'wave',
+    maxLevel: 6,
+    baseCost: 180,
+    costMult: 2.0,
+    desc: 'Zero-resistance conduits eliminate thermal loss.',
+    effectText: '+15% Tick Speed per rank',
+    req: ['eng_cap']
   },
   {
-    id: 'wing_wingman', name: 'STRIKE WING', branch: 'combat', tag: 'SQD', icon: 'jet',
-    x: 1520, y: 930, req: ['interceptor'], maxLvl: 10,
-    costType: 'credits', baseCost: 400, costMult: 1.8,
-    desc: 'Coordinated squadron sorties harvest exotic Quantum Cores from deep-sector anomalies.',
-    effectText: (lvl) => `+${(lvl * 0.05).toFixed(2)} QC/sec`,
-    onTick: (lvl, dt, state) => { state.quantum += lvl * 0.05 * dt; }
+    id: 'eng_core',
+    name: 'FUSION TORUS',
+    branch: 'energy',
+    shape: 'rect',
+    x: 2240, y: 1680,
+    icon: 'atom',
+    maxLevel: 5,
+    baseCost: 500,
+    costMult: 2.3,
+    desc: 'Sustained plasma containment powers heavy computational clusters.',
+    effectText: '+25.0 Base Data/sec per rank',
+    req: ['eng_cap']
+  },
+  {
+    id: 'eng_dyson',
+    name: 'SOLAR HARVESTER',
+    branch: 'energy',
+    shape: 'rect',
+    x: 2440, y: 1680,
+    icon: 'prism',
+    maxLevel: 3,
+    baseCost: 2800,
+    costMult: 3.0,
+    desc: 'Captures stellar radiation to exponentially multiply energy yield.',
+    effectText: 'x1.60 Global Output per rank',
+    req: ['eng_grid', 'eng_core']
   },
 
-  // SOUTH BRANCH: QUANTUM & ASCENSION (EMERALD)
+  // SOUTH: MATTER FABRICATION BRANCH (Crimson - Structural Nodes)
   {
-    id: 'q_sieve', name: 'QUANTUM SIEVE', branch: 'quantum', tag: 'QTM', icon: 'quantum',
-    x: 1142, y: 1060, req: ['smelter', 'interceptor'], maxLvl: 12,
-    costType: 'credits', baseCost: 650, costMult: 1.75,
-    desc: 'Extracts zero-point fluctuations from vacuum space to synthesize Quantum Cores.',
-    effectText: (lvl) => `+${(lvl * 0.12).toFixed(2)} QC/sec`,
-    onTick: (lvl, dt, state) => { state.quantum += lvl * 0.12 * dt; }
+    id: 'mat_nano',
+    name: 'NANO-ASSEMBLER',
+    branch: 'matter',
+    shape: 'circle',
+    x: 2000, y: 2200,
+    icon: 'cube',
+    maxLevel: 10,
+    baseCost: 60,
+    costMult: 1.65,
+    desc: 'Constructs microscopic hardware relays autonomously.',
+    effectText: '+6.0 Data/sec per rank',
+    req: ['core_init']
   },
   {
-    id: 'chronos', name: 'CHRONO ENGINE', branch: 'quantum', tag: 'TMP', icon: 'reactor',
-    x: 960, y: 1180, req: ['q_sieve'], maxLvl: 8,
-    costType: 'quantum', baseCost: 5, costMult: 1.9,
-    desc: 'Compresses local spacetime, accelerating all tick calculations across the entire tech tree.',
-    effectText: (lvl) => `${(1 + lvl * 0.35).toFixed(2)}x Simulation Speed`,
-    getGlobalMult: (lvl) => 1 + (lvl * 0.35)
+    id: 'mat_lattice',
+    name: 'CRYSTAL LATTICE',
+    branch: 'matter',
+    shape: 'rect',
+    x: 1820, y: 2340,
+    icon: 'prism',
+    maxLevel: 6,
+    baseCost: 340,
+    costMult: 2.1,
+    desc: 'High-density optical storage matrices.',
+    effectText: '+20 Manual Pulse yield per rank',
+    req: ['mat_nano']
   },
   {
-    id: 'dyson', name: 'DYSON SWARM', branch: 'quantum', tag: 'END', icon: 'dyson',
-    x: 1320, y: 1180, req: ['q_sieve'], maxLvl: 10,
-    costType: 'quantum', baseCost: 12, costMult: 2.0,
-    desc: 'Encloses the host star in a megastructure collector, generating near-limitless universal output.',
-    effectText: (lvl) => `+${lvl * 150} RD, +${lvl * 80} CR, +${(lvl * 0.5).toFixed(2)} QC/s`,
-    onTick: (lvl, dt, state) => {
-      state.data += lvl * 150 * dt;
-      state.credits += lvl * 80 * dt;
-      state.quantum += lvl * 0.5 * dt;
-    }
+    id: 'mat_forge',
+    name: 'ORBITAL FOUNDRY',
+    branch: 'matter',
+    shape: 'rect',
+    x: 2180, y: 2340,
+    icon: 'chip',
+    maxLevel: 6,
+    baseCost: 420,
+    costMult: 2.15,
+    desc: 'Zero-gravity manufacturing produces flawless silicon wafers.',
+    effectText: '+30.0 Base Data/sec per rank',
+    req: ['mat_nano']
+  },
+  {
+    id: 'mat_mega',
+    name: 'MATRIOSHKA SHELL',
+    branch: 'matter',
+    shape: 'rect',
+    x: 2000, y: 2480,
+    icon: 'core',
+    maxLevel: 4,
+    baseCost: 4500,
+    costMult: 2.8,
+    desc: 'Converts planetary mass into a layered computational megastructure.',
+    effectText: 'x1.75 Global Output per rank',
+    req: ['mat_lattice', 'mat_forge']
+  },
+
+  // SOUTH-WEST & SOUTH-EAST: QUANTUM ENTANGLEMENT (Violet)
+  {
+    id: 'qtm_bit',
+    name: 'QUBIT ARRAY',
+    branch: 'quantum',
+    shape: 'circle',
+    x: 1620, y: 2140,
+    icon: 'atom',
+    maxLevel: 5,
+    baseCost: 1100,
+    costMult: 2.2,
+    desc: 'Superposition states calculate multiple outcomes simultaneously.',
+    effectText: '+45.0 Base Data/sec per rank',
+    req: ['comp_thread', 'mat_nano']
+  },
+  {
+    id: 'qtm_link',
+    name: 'NON-LOCAL RELAY',
+    branch: 'quantum',
+    shape: 'circle',
+    x: 2380, y: 2140,
+    icon: 'target',
+    maxLevel: 5,
+    baseCost: 1400,
+    costMult: 2.25,
+    desc: 'Instantaneous telemetry across separated processing nodes.',
+    effectText: 'x1.35 Global Output per rank',
+    req: ['eng_grid', 'mat_nano']
+  },
+
+  // APEX NODE: OMEGA CONVERGENCE (Emerald)
+  {
+    id: 'omega_singularity',
+    name: 'OMEGA SINGULARITY',
+    branch: 'omega',
+    shape: 'core',
+    x: 2000, y: 1480,
+    icon: 'core',
+    maxLevel: 99,
+    baseCost: 15000,
+    costMult: 2.5,
+    desc: 'Transcends physical limits. Each rank synthesizes a permanent Singularity Shard (+50% global multiplier each).',
+    effectText: '+1 Singularity Shard & x2.0 Output',
+    req: ['comp_ai', 'eng_dyson']
   }
 ];
 
-// --- GAME STATE ---
+// Game State
 let state = {
-  data: 15,
-  credits: 0,
-  quantum: 0,
+  data: 10,
+  shards: 0,
   levels: {},
-  selectedId: 'uplink'
+  selectedId: 'core_init'
 };
 
+// Camera / Viewport Transform State
+let cam = {
+  x: window.innerWidth / 2 - 2000,
+  y: window.innerHeight / 2 - 2000,
+  scale: 1,
+  isDragging: false,
+  startX: 0,
+  startY: 0
+};
+
+// Initialize levels
 TECH_NODES.forEach(n => state.levels[n.id] = 0);
 
-// --- PAN & ZOOM CAMERA STATE ---
-let cam = { x: 0, y: 0, scale: 1, isDragging: false, startX: 0, startY: 0 };
-
-function centerCamera() {
-  cam.scale = 1;
-  cam.x = (window.innerWidth / 2) - 1200;
-  cam.y = (window.innerHeight / 2) - 900;
-  updateCameraTransform();
+// Load Save if exists
+function loadGame() {
+  const saved = localStorage.getItem('nexus_tech_tree_save');
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      state.data = parsed.data ?? 10;
+      state.shards = parsed.shards ?? 0;
+      if (parsed.levels) {
+        Object.assign(state.levels, parsed.levels);
+      }
+    } catch (e) {
+      console.warn('Save data corrupted, starting fresh.');
+    }
+  }
 }
 
-function updateCameraTransform() {
-  const world = document.getElementById('world');
+function saveGame() {
+  localStorage.setItem('nexus_tech_tree_save', JSON.stringify(state));
+}
+
+// Economy Calculations
+function getNodeCost(node) {
+  const lvl = state.levels[node.id] || 0;
+  return Math.floor(node.baseCost * Math.pow(node.costMult, lvl));
+}
+
+function isNodeUnlocked(node) {
+  if (node.req.length === 0) return true;
+  return node.req.every(reqId => (state.levels[reqId] || 0) > 0);
+}
+
+function calculateStats() {
+  const L = state.levels;
+  let baseRate = 0;
+  if (L.core_init > 0) baseRate += 1.0;
+  baseRate += (L.comp_clock || 0) * 1.5;
+  baseRate += (L.comp_ai || 0) * 12.0;
+  baseRate += (L.eng_cap || 0) * 3.0;
+  baseRate += (L.eng_core || 0) * 25.0;
+  baseRate += (L.mat_nano || 0) * 6.0;
+  baseRate += (L.mat_forge || 0) * 30.0;
+  baseRate += (L.qtm_bit || 0) * 45.0;
+
+  let mult = 1.0;
+  mult *= Math.pow(1.25, L.comp_thread || 0);
+  mult *= Math.pow(1.15, L.eng_grid || 0);
+  mult *= Math.pow(1.60, L.eng_dyson || 0);
+  mult *= Math.pow(1.75, L.mat_mega || 0);
+  mult *= Math.pow(1.35, L.qtm_link || 0);
+  mult *= Math.pow(2.00, L.omega_singularity || 0);
+  mult *= (1 + state.shards * 0.5);
+
+  let pulsePower = 1 + (L.comp_cache || 0) * 5 + (L.mat_lattice || 0) * 20;
+  pulsePower *= (1 + state.shards * 0.5);
+
+  return {
+    rate: baseRate * mult,
+    pulse: Math.floor(pulsePower)
+  };
+}
+
+function formatNum(num) {
+  if (num < 1000) return num.toFixed(num % 1 === 0 ? 0 : 1);
+  const suffixes = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi'];
+  const tier = Math.floor(Math.log10(num) / 3);
+  if (tier >= suffixes.length) return num.toExponential(2);
+  const scaled = num / Math.pow(1000, tier);
+  return scaled.toFixed(2) + suffixes[tier];
+}
+
+// Render Tree Nodes & Orthogonal Circuit Lines
+function buildTreeDOM() {
+  const container = document.getElementById('nodes-container');
+  const svg = document.getElementById('connections-svg');
+  container.innerHTML = '';
+  svg.innerHTML = '';
+
+  // Draw Orthogonal / Elbow Circuit Paths first
+  TECH_NODES.forEach(node => {
+    node.req.forEach(reqId => {
+      const parent = TECH_NODES.find(n => n.id === reqId);
+      if (!parent) return;
+
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('id', `line-${parent.id}-${node.id}`);
+      
+      // Create tactical 90-degree / 45-degree circuit routing
+      const midY = (parent.y + node.y) / 2;
+      const d = `M ${parent.x} ${parent.y} L ${parent.x} ${midY} L ${node.x} ${midY} L ${node.x} ${node.y}`;
+      
+      path.setAttribute('d', d);
+      path.setAttribute('fill', 'none');
+      path.setAttribute('stroke-width', '2');
+      svg.appendChild(path);
+    });
+  });
+
+  // Create Node Elements
+  TECH_NODES.forEach(node => {
+    const el = document.createElement('div');
+    el.className = `node ${node.shape}`;
+    el.id = `node-${node.id}`;
+    el.dataset.branch = node.branch;
+    el.style.left = `${node.x}px`;
+    el.style.top = `${node.y}px`;
+
+    const color = BRANCH_COLORS[node.branch] || '#38bdf8';
+
+    el.innerHTML = `
+      <div class="node-header">
+        <span>${node.name.split(' ')[0]}</span>
+        <span class="node-cost-tag"></span>
+      </div>
+      <div class="node-icon" style="color: ${color}">
+        ${ICONS[node.icon]}
+      </div>
+      <div class="node-lvl" style="color: ${color}">0/${node.maxLevel}</div>
+    `;
+
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectNode(node.id);
+    });
+
+    container.appendChild(el);
+  });
+}
+
+function selectNode(id) {
+  state.selectedId = id;
+  updateUI();
+}
+
+function updateUI() {
+  const stats = calculateStats();
+  document.getElementById('res-data').textContent = formatNum(Math.floor(state.data));
+  document.getElementById('res-rate').textContent = `${formatNum(stats.rate)} /s`;
+  document.getElementById('res-shards').textContent = state.shards;
+  document.getElementById('manual-pulse-btn').textContent = `MANUAL PULSE (+${formatNum(stats.pulse)})`;
+
+  // Update each node's visual state & circuit line
+  TECH_NODES.forEach(node => {
+    const el = document.getElementById(`node-${node.id}`);
+    const lvl = state.levels[node.id] || 0;
+    const unlocked = isNodeUnlocked(node);
+    const cost = getNodeCost(node);
+
+    el.classList.remove('locked', 'available', 'unlocked', 'selected');
+    if (lvl > 0) {
+      el.classList.add('unlocked');
+    } else if (unlocked) {
+      el.classList.add('available');
+    } else {
+      el.classList.add('locked');
+    }
+
+    if (state.selectedId === node.id) {
+      el.classList.add('selected');
+    }
+
+    const lvlEl = el.querySelector('.node-lvl');
+    lvlEl.textContent = lvl >= node.maxLevel ? 'MAX' : `${lvl}/${node.maxLevel}`;
+
+    const costTag = el.querySelector('.node-cost-tag');
+    if (costTag) {
+      costTag.textContent = lvl >= node.maxLevel ? '---' : formatNum(cost);
+    }
+
+    // Update SVG lines
+    node.req.forEach(reqId => {
+      const line = document.getElementById(`line-${reqId}-${node.id}`);
+      if (!line) return;
+      const parentLvl = state.levels[reqId] || 0;
+      if (lvl > 0) {
+        line.setAttribute('stroke', BRANCH_COLORS[node.branch]);
+        line.setAttribute('stroke-opacity', '0.85');
+        line.setAttribute('stroke-dasharray', 'none');
+      } else if (parentLvl > 0) {
+        line.setAttribute('stroke', '#94a3b8');
+        line.setAttribute('stroke-opacity', '0.5');
+        line.setAttribute('stroke-dasharray', '6 4');
+      } else {
+        line.setAttribute('stroke', '#1e293b');
+        line.setAttribute('stroke-opacity', '0.4');
+        line.setAttribute('stroke-dasharray', 'none');
+      }
+    });
+  });
+
+  // Update Inspector Panel
+  const sel = TECH_NODES.find(n => n.id === state.selectedId);
+  if (sel) {
+    const lvl = state.levels[sel.id] || 0;
+    const unlocked = isNodeUnlocked(sel);
+    const maxed = lvl >= sel.maxLevel;
+    const cost = getNodeCost(sel);
+    const branchColor = BRANCH_COLORS[sel.branch];
+
+    const tagEl = document.getElementById('ins-branch');
+    tagEl.textContent = `${sel.branch.toUpperCase()} SECTOR`;
+    tagEl.style.color = branchColor;
+
+    document.getElementById('ins-title').textContent = sel.name;
+    document.getElementById('ins-desc').textContent = sel.desc;
+    document.getElementById('ins-rank').textContent = `${lvl} / ${sel.maxLevel}`;
+    document.getElementById('ins-effect').textContent = sel.effectText;
+
+    const statusEl = document.getElementById('ins-status');
+    const costEl = document.getElementById('ins-cost');
+    const buyBtn = document.getElementById('buy-btn');
+
+    if (!unlocked) {
+      statusEl.textContent = 'PREREQUISITE LOCKED';
+      statusEl.style.color = '#f43f5e';
+      costEl.textContent = 'LOCKED';
+      buyBtn.disabled = true;
+      buyBtn.textContent = 'LOCKED';
+    } else if (maxed) {
+      statusEl.textContent = 'MAXIMUM CAPACITY';
+      statusEl.style.color = '#10b981';
+      costEl.textContent = 'COMPLETE';
+      buyBtn.disabled = true;
+      buyBtn.textContent = 'MAXED OUT';
+    } else {
+      statusEl.textContent = lvl > 0 ? 'ACTIVE // UPGRADABLE' : 'READY FOR INIT';
+      statusEl.style.color = branchColor;
+      costEl.textContent = `${formatNum(cost)} DATA`;
+      buyBtn.disabled = state.data < cost;
+      buyBtn.textContent = lvl === 0 ? 'INITIALIZE NODE' : 'UPGRADE RANK';
+    }
+  }
+}
+
+// Purchase Action
+document.getElementById('buy-btn').addEventListener('click', () => {
+  const sel = TECH_NODES.find(n => n.id === state.selectedId);
+  if (!sel) return;
+  const lvl = state.levels[sel.id] || 0;
+  if (!isNodeUnlocked(sel) || lvl >= sel.maxLevel) return;
+
+  const cost = getNodeCost(sel);
+  if (state.data >= cost) {
+    state.data -= cost;
+    state.levels[sel.id] = lvl + 1;
+
+    if (sel.id === 'omega_singularity') {
+      state.shards += 1;
+    }
+
+    saveGame();
+    updateUI();
+  }
+});
+
+// Manual Pulse Action
+document.getElementById('manual-pulse-btn').addEventListener('click', (e) => {
+  const stats = calculateStats();
+  state.data += stats.pulse;
+  spawnFloatingText(e.clientX, e.clientY - 20, `+${formatNum(stats.pulse)}`);
+  updateUI();
+});
+
+function spawnFloatingText(x, y, text) {
+  const el = document.createElement('div');
+  el.className = 'float-text';
+  el.style.left = `${x}px`;
+  el.style.top = `${y}px`;
+  el.textContent = text;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+// Viewport Pan & Zoom Mechanics
+const viewport = document.getElementById('viewport');
+const world = document.getElementById('world');
+
+function applyCamera() {
   world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.scale})`;
 }
 
-// Viewport Mouse/Wheel Handlers
-const viewport = document.getElementById('viewport');
 viewport.addEventListener('mousedown', (e) => {
-  if (e.target.closest('.node') || e.target.closest('.core-hub')) return;
   cam.isDragging = true;
   cam.startX = e.clientX - cam.x;
   cam.startY = e.clientY - cam.y;
@@ -804,7 +1038,7 @@ window.addEventListener('mousemove', (e) => {
   if (!cam.isDragging) return;
   cam.x = e.clientX - cam.startX;
   cam.y = e.clientY - cam.startY;
-  updateCameraTransform();
+  applyCamera();
 });
 
 window.addEventListener('mouseup', () => {
@@ -813,10 +1047,11 @@ window.addEventListener('mouseup', () => {
 
 viewport.addEventListener('wheel', (e) => {
   e.preventDefault();
-  const zoomIntensity = 0.08;
-  const delta = e.deltaY < 0 ? 1 : -1;
-  const newScale = Math.min(Math.max(0.45, cam.scale + delta * zoomIntensity), 1.65);
-  
+  const zoomFactor = 0.1;
+  const delta = e.deltaY < 0 ? 1 + zoomFactor : 1 - zoomFactor;
+  const newScale = Math.min(Math.max(cam.scale * delta, 0.45), 1.8);
+
+  // Zoom towards mouse cursor
   const rect = viewport.getBoundingClientRect();
   const mouseX = e.clientX - rect.left;
   const mouseY = e.clientY - rect.top;
@@ -824,317 +1059,56 @@ viewport.addEventListener('wheel', (e) => {
   cam.x = mouseX - (mouseX - cam.x) * (newScale / cam.scale);
   cam.y = mouseY - (mouseY - cam.y) * (newScale / cam.scale);
   cam.scale = newScale;
-  updateCameraTransform();
+
+  applyCamera();
 }, { passive: false });
 
-// --- CORE MECHANICS ---
-function getCost(node) {
-  const lvl = state.levels[node.id] || 0;
-  if (lvl >= node.maxLvl) return Infinity;
-  return Math.floor(node.baseCost * Math.pow(node.costMult, lvl));
-}
+document.getElementById('center-btn').addEventListener('click', () => {
+  cam.scale = 1;
+  cam.x = window.innerWidth / 2 - 2000;
+  cam.y = window.innerHeight / 2 - 2000;
+  applyCamera();
+});
 
-function isNodeAvailable(node) {
-  if (node.req.length === 0) return true;
-  return node.req.every(reqId => (state.levels[reqId] || 0) > 0);
-}
-
-function canAfford(node) {
-  const cost = getCost(node);
-  if (cost === Infinity) return false;
-  return state[node.costType] >= cost;
-}
-
-function formatNum(num) {
-  if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
-  if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
-  if (num >= 1e4) return (num / 1e3).toFixed(1) + 'K';
-  return Math.floor(num).toLocaleString();
-}
-
-function getCurrencyLabel(type) {
-  if (type === 'data') return 'RD';
-  if (type === 'credits') return 'CR';
-  return 'QC';
-}
-
-function getMultipliers() {
-  let globalMult = 1;
-  let dataMult = 1;
-  let creditMult = 1;
-  let clickBonus = 1;
-
-  TECH_NODES.forEach(n => {
-    const lvl = state.levels[n.id] || 0;
-    if (lvl > 0) {
-      if (n.getGlobalMult) globalMult *= n.getGlobalMult(lvl);
-      if (n.getDataMult) dataMult *= n.getDataMult(lvl);
-      if (n.getCreditMult) creditMult *= n.getCreditMult(lvl);
-      if (n.getClickBonus) clickBonus += n.getClickBonus(lvl);
-    }
-  });
-
-  return { globalMult, dataMult, creditMult, clickBonus };
-}
-
-function manualPing() {
-  const { clickBonus, globalMult } = getMultipliers();
-  state.data += clickBonus * globalMult;
-  updateHUD();
-}
-
-function selectNode(id) {
-  state.selectedId = id;
-  renderTree();
-  updateInspector();
-}
-
-function buySelected() {
-  const node = TECH_NODES.find(n => n.id === state.selectedId);
-  if (!node || !isNodeAvailable(node) || !canAfford(node)) return;
-
-  const cost = getCost(node);
-  state[node.costType] -= cost;
-  state.levels[node.id]++;
-  
-  updateTierBadges();
-  renderTree();
-  updateInspector();
-  updateHUD();
-}
-
-function updateTierBadges() {
-  const totalLvls = Object.values(state.levels).reduce((a, b) => a + b, 0);
-  document.getElementById('tier-2').classList.toggle('active', totalLvls >= 8);
-  document.getElementById('tier-3').classList.toggle('active', totalLvls >= 25);
-}
-
-// --- RENDERING ENGINE ---
-function buildTreeDOM() {
-  const container = document.getElementById('nodes-container');
-  const svg = document.getElementById('wires-svg');
-  container.innerHTML = '';
-  svg.innerHTML = '';
-
-  // Draw orthogonal circuit connections (Image 1 & 2 aesthetic)
-  TECH_NODES.forEach(node => {
-    const startPoints = node.req.length === 0 
-      ? [{ x: 1200, y: 840 }] // Connect from Core Hub
-      : node.req.map(rId => {
-          const parent = TECH_NODES.find(p => p.id === rId);
-          return { x: parent.x + 58, y: parent.y + 58, parentId: rId };
-        });
-
-    const targetX = node.x + 58;
-    const targetY = node.y + 58;
-
-    startPoints.forEach(pt => {
-      const midY = (pt.y + targetY) / 2;
-      const d = `M ${pt.x} ${pt.y} L ${pt.x} ${midY} L ${targetX} ${midY} L ${targetX} ${targetY}`;
-      
-      const pathBg = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      pathBg.setAttribute('d', d);
-      pathBg.setAttribute('class', 'wire-bg');
-      svg.appendChild(pathBg);
-
-      const pathActive = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      pathActive.setAttribute('d', d);
-      pathActive.setAttribute('class', `wire-active branch-${node.branch}`);
-      pathActive.setAttribute('id', `wire-${pt.parentId || 'core'}-${node.id}`);
-      pathActive.style.opacity = '0';
-      svg.appendChild(pathActive);
-    });
-
-    // Create Node Card
-    const el = document.createElement('div');
-    el.className = `node branch-${node.branch}`;
-    el.id = `node-${node.id}`;
-    el.style.left = `${node.x}px`;
-    el.style.top = `${node.y}px`;
-    el.onclick = () => {
-      if (state.selectedId === node.id) {
-        buySelected();
-      } else {
-        selectNode(node.id);
-      }
-    };
-
-    el.innerHTML = `
-      <div class="node-header">
-        <span class="node-title">${node.name}</span>
-        <span class="node-lvl" id="lvl-${node.id}">0</span>
-      </div>
-      <div class="node-icon" id="icon-${node.id}">${ICONS[node.icon]}</div>
-      <div class="node-footer">
-        <span class="node-tag">${node.tag}</span>
-        <span class="node-cost" id="cost-${node.id}">--</span>
-      </div>
-    `;
-    container.appendChild(el);
-  });
-}
-
-function renderTree() {
-  TECH_NODES.forEach(node => {
-    const el = document.getElementById(`node-${node.id}`);
-    const lvl = state.levels[node.id] || 0;
-    const avail = isNodeAvailable(node);
-    const afford = avail && canAfford(node);
-    const maxed = lvl >= node.maxLvl;
-
-    el.classList.toggle('locked', !avail && lvl === 0);
-    el.classList.toggle('available', avail && lvl === 0);
-    el.classList.toggle('unlocked', lvl > 0);
-    el.classList.toggle('affordable', afford && !maxed);
-    el.classList.toggle('maxed', maxed);
-    el.classList.toggle('selected', state.selectedId === node.id);
-
-    // Colorize icon by branch when active
-    const iconEl = document.getElementById(`icon-${node.id}`);
-    if (lvl > 0) {
-      const colors = { systems: '#00e5ff', industry: '#ffb300', combat: '#ff2a55', quantum: '#00ff88' };
-      iconEl.style.color = colors[node.branch];
-      iconEl.style.filter = `drop-shadow(0 0 6px ${colors[node.branch]})`;
-    } else {
-      iconEl.style.color = '#8aa4bf';
-      iconEl.style.filter = 'none';
-    }
-
-    document.getElementById(`lvl-${node.id}`).textContent = `L${lvl}`;
-    document.getElementById(`cost-${node.id}`).textContent = maxed 
-      ? 'MAX' 
-      : `${formatNum(getCost(node))} ${getCurrencyLabel(node.costType)}`;
-
-    // Illuminate circuit wires
-    const sources = node.req.length === 0 ? ['core'] : node.req;
-    sources.forEach(srcId => {
-      const wire = document.getElementById(`wire-${srcId}-${node.id}`);
-      if (wire) {
-        wire.style.opacity = (lvl > 0 || avail) ? (lvl > 0 ? '1' : '0.35') : '0';
-      }
-    });
-  });
-}
-
-function updateInspector() {
-  const node = TECH_NODES.find(n => n.id === state.selectedId);
-  if (!node) return;
-
-  const lvl = state.levels[node.id] || 0;
-  const avail = isNodeAvailable(node);
-  const maxed = lvl >= node.maxLvl;
-  const cost = getCost(node);
-
-  document.getElementById('insp-name').textContent = node.name;
-  document.getElementById('insp-lvl').textContent = `LV. ${lvl}/${node.maxLvl}`;
-  document.getElementById('insp-branch').textContent = `DIVISION // ${node.branch.toUpperCase()}`;
-  document.getElementById('insp-desc').textContent = node.desc;
-  document.getElementById('insp-cur').textContent = lvl === 0 ? 'OFFLINE' : node.effectText(lvl);
-  document.getElementById('insp-next').textContent = maxed ? 'MAXIMUM OUTPUT' : node.effectText(lvl + 1);
-  document.getElementById('insp-cost').textContent = maxed 
-    ? 'COMPLETED' 
-    : `${formatNum(cost)} ${getCurrencyLabel(node.costType)}`;
-
-  const btn = document.getElementById('upgrade-btn');
-  if (maxed) {
-    btn.disabled = true;
-    btn.textContent = 'SYSTEM MAXIMIZED';
-  } else if (!avail) {
-    btn.disabled = true;
-    btn.textContent = 'PREREQUISITE LOCKED';
-  } else if (!canAfford(node)) {
-    btn.disabled = true;
-    btn.textContent = `INSUFFICIENT ${getCurrencyLabel(node.costType)}`;
-  } else {
-    btn.disabled = false;
-    btn.textContent = lvl === 0 ? 'UNLOCK NODE' : 'UPGRADE SYSTEM';
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (confirm('Wipe all neural progression and reset the tech tree?')) {
+    localStorage.removeItem('nexus_tech_tree_save');
+    state.data = 10;
+    state.shards = 0;
+    TECH_NODES.forEach(n => state.levels[n.id] = 0);
+    state.selectedId = 'core_init';
+    updateUI();
   }
-}
+});
 
-function updateHUD() {
-  const { globalMult, dataMult, creditMult, clickBonus } = getMultipliers();
-
-  // Calculate live per-second rates
-  const sim = { data: 0, credits: 0, quantum: 0 };
-  TECH_NODES.forEach(n => {
-    const lvl = state.levels[n.id] || 0;
-    if (lvl > 0 && n.onTick) n.onTick(lvl, 1, sim);
-  });
-
-  const dataRate = sim.data * dataMult * globalMult;
-  const creditRate = sim.credits * creditMult * globalMult;
-  const quantumRate = sim.quantum * globalMult;
-
-  document.getElementById('res-data').textContent = formatNum(state.data);
-  document.getElementById('rate-data').textContent = `+${dataRate.toFixed(1)} / sec`;
-
-  document.getElementById('res-credits').textContent = formatNum(state.credits);
-  document.getElementById('rate-credits').textContent = `+${creditRate.toFixed(1)} / sec`;
-
-  document.getElementById('res-quantum').textContent = state.quantum.toFixed(2);
-  document.getElementById('rate-quantum').textContent = `+${quantumRate.toFixed(2)} / sec`;
-
-  document.getElementById('click-val').textContent = formatNum(clickBonus * globalMult);
-
-  renderTree();
-  updateInspector();
-}
-
-// --- SAVE / LOAD ---
-function saveGame() {
-  localStorage.setItem('universal_tech_tree_save', JSON.stringify(state));
-}
-
-function loadGame() {
-  const raw = localStorage.getItem('universal_tech_tree_save');
-  if (raw) {
-    try {
-      const parsed = JSON.parse(raw);
-      state = { ...state, ...parsed };
-    } catch (e) {}
-  }
-}
-
-function hardReset() {
-  if (!confirm('Purge all research data and reset the tech tree?')) return;
-  localStorage.removeItem('universal_tech_tree_save');
-  state = { data: 15, credits: 0, quantum: 0, levels: {}, selectedId: 'uplink' };
-  TECH_NODES.forEach(n => state.levels[n.id] = 0);
-  updateTierBadges();
-  updateHUD();
-}
-
-// --- MAIN LOOP ---
+// Main Incremental Game Loop (20 FPS)
 let lastTime = performance.now();
+let saveTimer = 0;
+
 function gameLoop(now) {
   const dt = (now - lastTime) / 1000;
   lastTime = now;
 
-  const { globalMult, dataMult, creditMult } = getMultipliers();
-  const tickDelta = { data: 0, credits: 0, quantum: 0 };
+  const stats = calculateStats();
+  if (stats.rate > 0) {
+    state.data += stats.rate * dt;
+    updateUI();
+  }
 
-  TECH_NODES.forEach(n => {
-    const lvl = state.levels[n.id] || 0;
-    if (lvl > 0 && n.onTick) {
-      n.onTick(lvl, dt, tickDelta);
-    }
-  });
+  saveTimer += dt;
+  if (saveTimer >= 5) {
+    saveGame();
+    saveTimer = 0;
+  }
 
-  state.data += tickDelta.data * dataMult * globalMult;
-  state.credits += tickDelta.credits * creditMult * globalMult;
-  state.quantum += tickDelta.quantum * globalMult;
-
-  updateHUD();
   requestAnimationFrame(gameLoop);
 }
 
-// --- INIT ---
+// Boot Sequence
 loadGame();
 buildTreeDOM();
-updateTierBadges();
-centerCamera();
-updateHUD();
-setInterval(saveGame, 10000);
+applyCamera();
+updateUI();
 requestAnimationFrame(gameLoop);
 </script>
 </body>
