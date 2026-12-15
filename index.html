@@ -1,1296 +1,1141 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>2D Infinite Minecraft Sandbox (Classic Terrain Atlas)</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            user-select: none;
-            font-family: 'Courier New', Courier, monospace;
-        }
-        body {
-            overflow: hidden;
-            background: #000;
-        }
-        canvas {
-            display: block;
-            image-rendering: pixelated;
-        }
-        #ui {
-            position: fixed;
-            top: 10px;
-            left: 10px;
-            color: white;
-            text-shadow: 2px 2px 0 #000;
-            pointer-events: none;
-            font-size: 14px;
-            line-height: 1.5;
-        }
-        #atlas-loader {
-            position: fixed;
-            top: 10px;
-            right: 10px;
-            background: rgba(0, 0, 0, 0.75);
-            border: 2px solid #555;
-            padding: 8px 12px;
-            color: white;
-            font-size: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-        #atlas-loader input {
-            font-size: 11px;
-            color: #ccc;
-        }
-        #hotbar {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            background: rgba(0, 0, 0, 0.6);
-            border: 3px solid #333;
-            padding: 4px;
-            gap: 4px;
-        }
-        .slot {
-            width: 48px;
-            height: 48px;
-            border: 2px solid #555;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            color: white;
-            font-size: 11px;
-            position: relative;
-            background: rgba(255, 255, 255, 0.1);
-        }
-        .slot.active {
-            border-color: #fff;
-            background: rgba(255, 255, 255, 0.25);
-            transform: scale(1.05);
-        }
-        .slot-preview {
-            width: 28px;
-            height: 28px;
-            image-rendering: pixelated;
-        }
-        .slot-count {
-            position: absolute;
-            bottom: 2px;
-            right: 4px;
-            font-weight: bold;
-            text-shadow: 1px 1px 0 #000;
-        }
-        .slot-key {
-            position: absolute;
-            top: 2px;
-            left: 4px;
-            font-size: 9px;
-            color: #aaa;
-        }
-        #crafting-menu {
-            position: fixed;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: #c6c6c6;
-            border: 4px solid #373737;
-            padding: 16px;
-            display: none;
-            color: #373737;
-            box-shadow: 0 0 0 4px #fff inset, 0 10px 30px rgba(0,0,0,0.8);
-            min-width: 340px;
-        }
-        #crafting-menu h2 {
-            margin-bottom: 12px;
-            font-size: 18px;
-            border-bottom: 2px solid #8b8b8b;
-            padding-bottom: 6px;
-        }
-        .recipe {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: #8b8b8b;
-            border: 2px solid #373737;
-            padding: 8px;
-            margin-bottom: 6px;
-            color: white;
-            cursor: pointer;
-        }
-        .recipe:hover {
-            background: #9e9e9e;
-        }
-        .recipe.disabled {
-            opacity: 0.5;
-            cursor: not-allowed;
-        }
-        #health-bar {
-            position: fixed;
-            bottom: 82px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            gap: 4px;
-        }
-        .heart {
-            width: 16px;
-            height: 16px;
-            background: #e51c23;
-            border: 2px solid #000;
-            display: inline-block;
-        }
-        .heart.empty {
-            background: #333;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNIVERSAL TECH TREE // INCREMENTAL</title>
+<style>
+  :root {
+    --bg-deep: #05080f;
+    --bg-grid: rgba(0, 210, 255, 0.04);
+    --panel-bg: rgba(8, 14, 26, 0.88);
+    --border-dim: rgba(86, 128, 173, 0.35);
+    --cyan: #00e5ff;
+    --cyan-glow: rgba(0, 229, 255, 0.45);
+    --amber: #ffb300;
+    --amber-glow: rgba(255, 179, 0, 0.45);
+    --crimson: #ff2a55;
+    --crimson-glow: rgba(255, 42, 85, 0.45);
+    --emerald: #00ff88;
+    --emerald-glow: rgba(0, 255, 136, 0.4);
+    --text-main: #d8e6f3;
+    --text-muted: #68829e;
+    --font-mono: 'Consolas', 'Courier New', monospace;
+    --font-ui: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: var(--bg-deep);
+    color: var(--text-main);
+    font-family: var(--font-ui);
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* Tactical Ambient Background & Scanlines */
+  #bg-layer {
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(circle at 50% 45%, #0d1b33 0%, #05080f 75%),
+      linear-gradient(var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+    background-size: 100% 100%, 40px 40px, 40px 40px;
+    z-index: 0;
+  }
+
+  #scanlines {
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.18),
+      rgba(0, 0, 0, 0.18) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  /* Interactive Viewport Canvas */
+  #viewport {
+    position: absolute;
+    inset: 0;
+    cursor: grab;
+    z-index: 1;
+    overflow: hidden;
+  }
+
+  #viewport:active {
+    cursor: grabbing;
+  }
+
+  #world {
+    position: absolute;
+    width: 2400px;
+    height: 1800px;
+    transform-origin: 0 0;
+  }
+
+  #wires-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Circuit Paths */
+  .wire-bg {
+    fill: none;
+    stroke: rgba(86, 128, 173, 0.22);
+    stroke-width: 2;
+  }
+
+  .wire-active {
+    fill: none;
+    stroke: var(--cyan);
+    stroke-width: 2.2;
+    filter: drop-shadow(0 0 4px var(--cyan-glow));
+    transition: stroke 0.3s;
+  }
+
+  .wire-active.branch-combat {
+    stroke: var(--crimson);
+    filter: drop-shadow(0 0 4px var(--crimson-glow));
+  }
+
+  .wire-active.branch-industry {
+    stroke: var(--amber);
+    filter: drop-shadow(0 0 4px var(--amber-glow));
+  }
+
+  .wire-active.branch-quantum {
+    stroke: var(--emerald);
+    filter: drop-shadow(0 0 4px var(--emerald-glow));
+  }
+
+  /* Central Core Hub (Inspired by Image 2) */
+  .core-hub {
+    position: absolute;
+    left: 1120px;
+    top: 840px;
+    width: 160px;
+    background: var(--panel-bg);
+    border: 1px solid var(--cyan);
+    box-shadow: 0 0 20px rgba(0, 229, 255, 0.15), inset 0 0 12px rgba(0, 229, 255, 0.1);
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    z-index: 5;
+  }
+
+  .core-tier {
+    background: rgba(0, 229, 255, 0.12);
+    border: 1px solid rgba(0, 229, 255, 0.4);
+    color: var(--cyan);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: bold;
+    text-align: center;
+    padding: 4px 0;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+
+  .core-tier.active {
+    background: #c8e668;
+    color: #090d14;
+    border-color: #e4ff8c;
+    box-shadow: 0 0 10px rgba(200, 230, 104, 0.5);
+  }
+
+  /* Tech Nodes (Inspired by Image 1 & 2) */
+  .node {
+    position: absolute;
+    width: 116px;
+    height: 116px;
+    background: rgba(10, 16, 28, 0.85);
+    border: 1px solid var(--border-dim);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 7px 8px;
+    cursor: pointer;
+    transition: transform 0.15s ease, border-color 0.2s, box-shadow 0.2s, opacity 0.3s;
+    z-index: 4;
+  }
+
+  .node::before {
+    content: '';
+    position: absolute;
+    top: -1px;
+    left: -1px;
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid currentColor;
+    border-left: 2px solid currentColor;
+    opacity: 0.7;
+  }
+
+  .node::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    right: -1px;
+    width: 8px;
+    height: 8px;
+    border-bottom: 2px solid currentColor;
+    border-right: 2px solid currentColor;
+    opacity: 0.7;
+  }
+
+  .node.locked {
+    opacity: 0.35;
+    filter: grayscale(85%);
+  }
+
+  .node.available {
+    opacity: 0.95;
+    border-color: rgba(255, 255, 255, 0.35);
+  }
+
+  .node.affordable {
+    border-color: var(--amber);
+    box-shadow: 0 0 14px rgba(255, 179, 0, 0.25), inset 0 0 10px rgba(255, 179, 0, 0.12);
+  }
+
+  .node.unlocked {
+    border-color: var(--cyan);
+    background: rgba(12, 24, 42, 0.92);
+    box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);
+  }
+
+  .node.unlocked.branch-combat {
+    border-color: var(--crimson);
+    box-shadow: 0 0 15px rgba(255, 42, 85, 0.25);
+  }
+
+  .node.unlocked.branch-industry {
+    border-color: var(--amber);
+    box-shadow: 0 0 15px rgba(255, 179, 0, 0.25);
+  }
+
+  .node.unlocked.branch-quantum {
+    border-color: var(--emerald);
+    box-shadow: 0 0 15px rgba(0, 255, 136, 0.25);
+  }
+
+  .node.selected, .node:hover {
+    transform: scale(1.06);
+    z-index: 10;
+    border-color: #ffffff;
+    box-shadow: 0 0 22px rgba(255, 179, 0, 0.65);
+  }
+
+  .node-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .node-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .node-lvl {
+    color: var(--cyan);
+    font-weight: bold;
+    margin-left: 4px;
+  }
+
+  .node-icon {
+    width: 48px;
+    height: 48px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .node-icon svg {
+    width: 100%;
+    height: 100%;
+    stroke-width: 1.6;
+    fill: none;
+  }
+
+  .node-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    padding-top: 3px;
+  }
+
+  .node-tag {
+    padding: 1px 4px;
+    font-size: 8.5px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 2px;
+  }
+
+  .node-cost {
+    color: var(--amber);
+    font-weight: bold;
+  }
+
+  .node.maxed .node-cost {
+    color: var(--emerald);
+  }
+
+  /* HUD Overlay */
+  #hud-top {
+    position: fixed;
+    top: 22px;
+    left: 28px;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .hud-title {
+    font-family: var(--font-mono);
+    font-size: 22px;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-shadow: 0 0 12px var(--cyan-glow);
+    font-weight: 600;
+  }
+
+  .hud-subtitle {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    margin-top: 2px;
+  }
+
+  #resource-bar {
+    display: flex;
+    gap: 14px;
+    margin-top: 14px;
+    pointer-events: auto;
+  }
+
+  .res-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-dim);
+    padding: 8px 14px;
+    min-width: 145px;
+    backdrop-filter: blur(4px);
+  }
+
+  .res-label {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+
+  .res-val {
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: bold;
+    color: #fff;
+    margin-top: 2px;
+  }
+
+  .res-rate {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--cyan);
+  }
+
+  /* Manual Harvest / Overclock Trigger */
+  #manual-btn {
+    background: rgba(0, 229, 255, 0.12);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    padding: 0 18px;
+    cursor: pointer;
+    transition: all 0.12s;
+    text-transform: uppercase;
+    box-shadow: 0 0 12px rgba(0, 229, 255, 0.15);
+  }
+
+  #manual-btn:hover {
+    background: rgba(0, 229, 255, 0.25);
+    box-shadow: 0 0 18px var(--cyan-glow);
+  }
+
+  #manual-btn:active {
+    transform: scale(0.96);
+  }
+
+  /* Inspector Panel (Right Side - Inspired by Image 2) */
+  #inspector {
+    position: fixed;
+    top: 28px;
+    right: 28px;
+    width: 330px;
+    background: var(--panel-bg);
+    border: 1px solid var(--border-dim);
+    border-top: 2px solid var(--cyan);
+    padding: 18px;
+    z-index: 20;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.65);
+  }
+
+  .insp-header-bar {
+    background: #c8e668;
+    color: #090d14;
+    font-family: var(--font-mono);
+    font-weight: bold;
+    font-size: 14px;
+    padding: 5px 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .insp-branch {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--cyan);
+    letter-spacing: 1.5px;
+    margin-top: 8px;
+    text-transform: uppercase;
+  }
+
+  .insp-desc {
+    font-size: 13px;
+    line-height: 1.45;
+    color: #b8cde0;
+    margin: 10px 0 14px 0;
+    min-height: 40px;
+  }
+
+  .insp-stats {
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 10px 0;
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+  }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .stat-row span:first-child {
+    color: var(--text-muted);
+  }
+
+  .stat-row span:last-child {
+    color: #fff;
+    font-weight: bold;
+  }
+
+  #upgrade-btn {
+    width: 100%;
+    padding: 11px;
+    background: rgba(255, 179, 0, 0.15);
+    border: 1px solid var(--amber);
+    color: var(--amber);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 1.5px;
+    cursor: pointer;
+    text-transform: uppercase;
+    transition: all 0.15s;
+  }
+
+  #upgrade-btn:hover:not(:disabled) {
+    background: var(--amber);
+    color: #05080f;
+    box-shadow: 0 0 18px var(--amber-glow);
+  }
+
+  #upgrade-btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    border-color: var(--text-muted);
+    color: var(--text-muted);
+    background: transparent;
+  }
+
+  /* Bottom Control Prompt Bar (Inspired by Image 1 & 2) */
+  #hud-bottom {
+    position: fixed;
+    bottom: 18px;
+    left: 28px;
+    right: 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: #9cb4cc;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .controls-group {
+    display: flex;
+    gap: 18px;
+    background: rgba(5, 8, 15, 0.75);
+    padding: 6px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    pointer-events: auto;
+  }
+
+  .key-badge {
+    display: inline-block;
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    text-align: center;
+    line-height: 14px;
+    font-size: 9px;
+    margin-right: 5px;
+  }
+
+  .action-link {
+    cursor: pointer;
+    color: var(--text-main);
+    transition: color 0.15s;
+  }
+
+  .action-link:hover {
+    color: var(--cyan);
+  }
+</style>
 </head>
 <body>
-    <canvas id="game"></canvas>
-    <div id="ui">
-        <div><strong>2D MINECRAFT ENGINE</strong></div>
-        <div id="coords">X: 0, Y: 0 | Biome: Plains</div>
-        <div id="time-display">Time: Day | Tool: Hand</div>
-        <div>[A/D] Move | [Space] Jump | [L-Click] Mine | [R-Click] Place/Interact</div>
-        <div>[1-9] Hotbar | [E] Crafting | [T] Toggle Time | [R] Respawn</div>
+
+<div id="bg-layer"></div>
+<div id="scanlines"></div>
+
+<!-- Top Left Tactical Header & Resource Readout -->
+<div id="hud-top">
+  <div class="hud-title">UNIVERSAL TECH TREE</div>
+  <div class="hud-subtitle">SYSTEM ARCHITECTURE // SECTOR 07</div>
+  <div id="resource-bar">
+    <div class="res-card">
+      <div class="res-label">RESEARCH DATA [RD]</div>
+      <div class="res-val" id="res-data">0</div>
+      <div class="res-rate" id="rate-data">+1.0 / sec</div>
     </div>
-    <div id="atlas-loader">
-        <span id="atlas-status">Loading terrain.png...</span>
-        <label>Local Override: <input type="file" id="file-input" accept="image/png"></label>
+    <div class="res-card">
+      <div class="res-label">ALLOY CREDITS [CR]</div>
+      <div class="res-val" id="res-credits" style="color: var(--amber);">0</div>
+      <div class="res-rate" id="rate-credits" style="color: var(--amber);">+0.0 / sec</div>
     </div>
-    <div id="health-bar"></div>
-    <div id="hotbar"></div>
-    <div id="crafting-menu">
-        <h2>Crafting Table [E to Close]</h2>
-        <div id="recipes-list"></div>
+    <div class="res-card">
+      <div class="res-label">QUANTUM CORES [QC]</div>
+      <div class="res-val" id="res-quantum" style="color: var(--emerald);">0</div>
+      <div class="res-rate" id="rate-quantum" style="color: var(--emerald);">+0.00 / sec</div>
     </div>
+    <button id="manual-btn" onclick="manualPing()">[ PING TELEMETRY ]<br><span style="font-size:9px;font-weight:normal;">+<span id="click-val">1</span> RD</span></button>
+  </div>
+</div>
+
+<!-- Right Inspector Panel -->
+<div id="inspector">
+  <div class="insp-header-bar">
+    <span id="insp-name">CORE UPLINK</span>
+    <span id="insp-lvl">LV. 0/10</span>
+  </div>
+  <div class="insp-branch" id="insp-branch">SYSTEMS // BASIC</div>
+  <div class="insp-desc" id="insp-desc">Select any node on the schematic grid to inspect telemetry and initialize upgrades.</div>
+  <div class="insp-stats">
+    <div class="stat-row">
+      <span>CURRENT OUTPUT</span>
+      <span id="insp-cur">--</span>
+    </div>
+    <div class="stat-row">
+      <span>NEXT UPGRADE</span>
+      <span id="insp-next" style="color: var(--cyan);">--</span>
+    </div>
+    <div class="stat-row">
+      <span>REQUIRED COST</span>
+      <span id="insp-cost" style="color: var(--amber);">--</span>
+    </div>
+  </div>
+  <button id="upgrade-btn" onclick="buySelected()">INITIALIZE RESEARCH</button>
+</div>
+
+<!-- Interactive Pan/Zoom Tree Viewport -->
+<div id="viewport">
+  <div id="world">
+    <svg id="wires-svg"></svg>
+    <div class="core-hub">
+      <div class="core-tier" id="tier-3">ASCENSION</div>
+      <div class="core-tier" id="tier-2">TACTICAL</div>
+      <div class="core-tier active" id="tier-1">FOUNDATION</div>
+    </div>
+    <div id="nodes-container"></div>
+  </div>
+</div>
+
+<!-- Bottom Console Bar -->
+<div id="hud-bottom">
+  <div class="controls-group">
+    <span><span class="key-badge">L</span>SELECT / UPGRADE</span>
+    <span><span class="key-badge">M</span>DRAG TO PAN</span>
+    <span><span class="key-badge">W</span>SCROLL TO ZOOM</span>
+  </div>
+  <div class="controls-group">
+    <span class="action-link" onclick="centerCamera()">[ CENTER VIEW ]</span>
+    <span class="action-link" onclick="saveGame()">[ SAVE ]</span>
+    <span class="action-link" style="color: var(--crimson);" onclick="hardReset()">[ WIPE DATA ]</span>
+  </div>
+</div>
 
 <script>
-const canvas = document.getElementById('game');
-const ctx = canvas.getContext('2d');
-
-function resize() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    ctx.imageSmoothingEnabled = false;
-}
-window.addEventListener('resize', resize);
-resize();
-
-// --- CONFIGURATION ---
-const TILE_SIZE = 32;
-const CHUNK_WIDTH = 16;
-const WORLD_HEIGHT = 128;
-const GRAVITY = 0.55;
-const TERMINAL_VELOCITY = 16;
-const REACH = 5 * TILE_SIZE;
-
-// --- SEEDED NOISE FOR INFINITE TERRAIN ---
-class Noise {
-    constructor(seed = 1337) {
-        this.seed = seed;
-    }
-    hash(n) {
-        let x = Math.sin(n + this.seed) * 43758.5453123;
-        return x - Math.floor(x);
-    }
-    noise1D(x) {
-        const i = Math.floor(x);
-        const f = x - i;
-        const u = f * f * (3.0 - 2.0 * f);
-        return this.hash(i) * (1 - u) + this.hash(i + 1) * u;
-    }
-    fbm1D(x, octaves = 4) {
-        let value = 0, amp = 0.5, freq = 1;
-        for (let i = 0; i < octaves; i++) {
-            value += amp * this.noise1D(x * freq);
-            freq *= 2;
-            amp *= 0.5;
-        }
-        return value;
-    }
-    noise2D(x, y) {
-        const n = x * 374761393 + y * 668265263 + this.seed;
-        const m = (n ^ (n >> 13)) * 1274126177;
-        return ((m ^ (m >> 16)) >>> 0) / 4294967295;
-    }
-    smoothNoise2D(x, y) {
-        const ix = Math.floor(x), iy = Math.floor(y);
-        const fx = x - ix, fy = y - iy;
-        const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-        const a = this.noise2D(ix, iy), b = this.noise2D(ix + 1, iy);
-        const c = this.noise2D(ix, iy + 1), d = this.noise2D(ix + 1, iy + 1);
-        return a * (1 - ux) * (1 - uy) + b * ux * (1 - uy) + c * (1 - ux) * uy + d * ux * uy;
-    }
-}
-
-const worldNoise = new Noise(1337);
-const caveNoise = new Noise(42069);
-const biomeNoise = new Noise(9001);
-
-// --- BLOCK REGISTRY WITH CLASSIC 16x16 TERRAIN.PNG ATLAS COORDINATES (col, row) ---
-const BLOCKS = {
-    0:  { name: 'Air', solid: false, transparent: true, hardness: 0 },
-    1:  { name: 'Grass', solid: true, hardness: 0.6, atlas: [3, 0], color: '#5b8731', drop: 2, tool: 'shovel' },
-    2:  { name: 'Dirt', solid: true, hardness: 0.5, atlas: [2, 0], color: '#795548', drop: 2, tool: 'shovel' },
-    3:  { name: 'Stone', solid: true, hardness: 1.5, atlas: [1, 0], color: '#7f8c8d', drop: 4, tool: 'pickaxe', reqTool: true },
-    4:  { name: 'Cobblestone', solid: true, hardness: 2.0, atlas: [0, 1], color: '#636e72', drop: 4, tool: 'pickaxe', reqTool: true },
-    5:  { name: 'Oak Log', solid: false, transparent: true, hardness: 1.0, atlas: [4, 1], color: '#6d4c41', drop: 5, tool: 'axe' },
-    6:  { name: 'Oak Leaves', solid: false, transparent: true, hardness: 0.2, atlas: [4, 3], tint: '#48a832', color: '#2e7d32', drop: 6, chance: 0.3 },
-    7:  { name: 'Oak Planks', solid: true, hardness: 1.0, atlas: [4, 0], color: '#ba8c4a', drop: 7, tool: 'axe' },
-    8:  { name: 'Sand', solid: true, hardness: 0.5, atlas: [2, 1], color: '#f1c40f', gravity: true, drop: 8, tool: 'shovel' },
-    9:  { name: 'Bedrock', solid: true, hardness: Infinity, atlas: [1, 1], color: '#1e272e', drop: 0 },
-    10: { name: 'Coal Ore', solid: true, hardness: 2.2, atlas: [2, 2], color: '#7f8c8d', drop: 15, tool: 'pickaxe', reqTool: true },
-    11: { name: 'Iron Ore', solid: true, hardness: 3.0, atlas: [1, 2], color: '#7f8c8d', drop: 11, tool: 'pickaxe', reqTool: true },
-    12: { name: 'Diamond Ore', solid: true, hardness: 4.5, atlas: [2, 3], color: '#7f8c8d', drop: 16, tool: 'pickaxe', reqTool: true },
-    13: { name: 'Water', solid: false, transparent: true, liquid: true, hardness: Infinity, atlas: [14, 0], color: 'rgba(41, 128, 185, 0.7)', drop: 0 },
-    14: { name: 'Torch', solid: false, transparent: true, light: 10, hardness: 0.1, atlas: [0, 5], color: '#f39c12', drop: 14 },
-    15: { name: 'Coal', isItem: true, color: '#222' },
-    16: { name: 'Diamond', isItem: true, color: '#00d2d3' },
-    17: { name: 'Wood Pickaxe', isItem: true, toolType: 'pickaxe', power: 2, color: '#ba8c4a' },
-    18: { name: 'Stone Pickaxe', isItem: true, toolType: 'pickaxe', power: 4, color: '#7f8c8d' },
-    19: { name: 'Diamond Pickaxe', isItem: true, toolType: 'pickaxe', power: 8, color: '#00d2d3' },
-    20: { name: 'Wood Sword', isItem: true, damage: 5, color: '#ba8c4a' },
-    21: { name: 'Glass', solid: true, transparent: true, hardness: 0.3, atlas: [1, 3], color: 'rgba(200, 240, 255, 0.4)', drop: 0 },
-    22: { name: 'Furnace', solid: true, hardness: 2.5, atlas: [12, 2], color: '#555', drop: 22, interactable: 'smelt' },
-    23: { name: 'Iron Ingot', isItem: true, color: '#ecf0f1' },
-    24: { name: 'TNT', solid: true, hardness: 0.2, atlas: [8, 0], color: '#e74c3c', drop: 24, interactable: 'explode' },
-    25: { name: 'Cactus', solid: false, transparent: true, hardness: 0.4, atlas: [6, 4], color: '#27ae60', drop: 25, damage: 1 },
-    26: { name: 'Snow Grass', solid: true, hardness: 0.6, atlas: [4, 4], color: '#ecf0f1', drop: 2, tool: 'shovel' },
-    27: { name: 'Bricks', solid: true, hardness: 2.0, atlas: [7, 0], color: '#b33939', drop: 27, tool: 'pickaxe' },
-    28: { name: 'Bookshelf', solid: true, hardness: 1.5, atlas: [3, 2], color: '#846338', drop: 28, tool: 'axe' },
-    29: { name: 'Obsidian', solid: true, hardness: 12.0, atlas: [5, 2], color: '#1b1464', drop: 29, tool: 'pickaxe', reqTool: true },
-    30: { name: 'Gold Ore', solid: true, hardness: 3.0, atlas: [0, 2], color: '#f1c40f', drop: 30, tool: 'pickaxe', reqTool: true },
-    31: { name: 'Redstone Ore', solid: true, hardness: 3.0, atlas: [3, 3], color: '#e74c3c', drop: 31, tool: 'pickaxe', reqTool: true },
-    32: { name: 'Glowstone', solid: true, light: 12, hardness: 0.4, atlas: [9, 6], color: '#f9ca24', drop: 32 },
-    33: { name: 'Crafting Table', solid: true, hardness: 1.5, atlas: [11, 3], color: '#a07449', drop: 33, interactable: 'craft' },
-    34: { name: 'Mossy Cobble', solid: true, hardness: 2.0, atlas: [4, 2], color: '#4d7c4d', drop: 34, tool: 'pickaxe' },
-    35: { name: 'Pumpkin', solid: true, hardness: 1.0, atlas: [7, 7], color: '#e67e22', drop: 35, tool: 'axe' },
-    36: { name: 'Jack o Lantern', solid: true, light: 12, hardness: 1.0, atlas: [8, 7], color: '#f39c12', drop: 36, tool: 'axe' },
-    37: { name: 'Diamond Block', solid: true, hardness: 5.0, atlas: [8, 1], color: '#00d2d3', drop: 37, tool: 'pickaxe', reqTool: true },
-    38: { name: 'Gold Block', solid: true, hardness: 3.0, atlas: [7, 1], color: '#f1c40f', drop: 38, tool: 'pickaxe', reqTool: true }
+// --- VECTOR ICON LIBRARY (Tactical HUD Wireframes) ---
+const ICONS = {
+  radar: `<svg viewBox="0 0 48 48" stroke="currentColor"><circle cx="24" cy="24" r="18" stroke-dasharray="4 3"/><circle cx="24" cy="24" r="10"/><line x1="24" y1="24" x2="38" y2="12"/><circle cx="24" cy="24" r="2" fill="currentColor"/></svg>`,
+  chip: `<svg viewBox="0 0 48 48" stroke="currentColor"><rect x="13" y="13" width="22" height="22" rx="2"/><rect x="18" y="18" width="12" height="12"/><path d="M18 8v5M24 8v5M30 8v5M18 35v5M24 35v5M30 35v5M8 18h5M8 24h5M8 30h5M35 18h5M35 24h5M35 30h5"/></svg>`,
+  jet: `<svg viewBox="0 0 48 48" stroke="currentColor"><polygon points="24,6 28,20 42,28 42,32 28,29 27,38 33,42 33,44 24,41 15,44 15,42 21,38 20,29 6,32 6,28 20,20"/></svg>`,
+  missile: `<svg viewBox="0 0 48 48" stroke="currentColor"><path d="M24 6 L28 14 L28 36 L33 41 L33 43 L24 40 L15 43 L15 41 L20 36 L20 14 Z"/><line x1="24" y1="14" x2="24" y2="36"/></svg>`,
+  foundry: `<svg viewBox="0 0 48 48" stroke="currentColor"><polygon points="8,38 8,20 18,26 18,20 28,26 28,14 40,14 40,38"/><rect x="14" y="30" width="6" height="8"/><rect x="26" y="30" width="6" height="8"/></svg>`,
+  reactor: `<svg viewBox="0 0 48 48" stroke="currentColor"><circle cx="24" cy="24" r="6"/><ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(30 24 24)"/><ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(-30 24 24)"/><ellipse cx="24" cy="24" rx="19" ry="7" transform="rotate(90 24 24)"/></svg>`,
+  satellite: `<svg viewBox="0 0 48 48" stroke="currentColor"><rect x="20" y="18" width="8" height="12"/><rect x="6" y="20" width="11" height="8"/><rect x="31" y="20" width="11" height="8"/><line x1="17" y1="24" x2="20" y2="24"/><line x1="28" y1="24" x2="31" y2="24"/><path d="M20 34 Q24 39 28 34"/></svg>`,
+  quantum: `<svg viewBox="0 0 48 48" stroke="currentColor"><polygon points="24,6 40,15 40,33 24,42 8,33 8,15"/><polygon points="24,13 34,19 34,29 24,35 14,29 14,19"/><circle cx="24" cy="24" r="3" fill="currentColor"/></svg>`,
+  dyson: `<svg viewBox="0 0 48 48" stroke="currentColor"><circle cx="24" cy="24" r="9" fill="currentColor" fill-opacity="0.2"/><circle cx="24" cy="24" r="16" stroke-dasharray="6 4"/><circle cx="24" cy="24" r="21" stroke-dasharray="2 4"/></svg>`
 };
 
-// --- CRAFTING RECIPES ---
-const RECIPES = [
-    { out: 7, count: 4, req: [{ id: 5, count: 1 }], name: 'Oak Planks (x4)' },
-    { out: 33, count: 1, req: [{ id: 7, count: 4 }], name: 'Crafting Table' },
-    { out: 14, count: 4, req: [{ id: 15, count: 1 }, { id: 7, count: 1 }], name: 'Torches (x4)' },
-    { out: 17, count: 1, req: [{ id: 7, count: 3 }], name: 'Wooden Pickaxe' },
-    { out: 18, count: 1, req: [{ id: 4, count: 3 }, { id: 7, count: 2 }], name: 'Stone Pickaxe' },
-    { out: 19, count: 1, req: [{ id: 16, count: 3 }, { id: 7, count: 2 }], name: 'Diamond Pickaxe' },
-    { out: 20, count: 1, req: [{ id: 7, count: 2 }], name: 'Wooden Sword' },
-    { out: 22, count: 1, req: [{ id: 4, count: 8 }], name: 'Furnace' },
-    { out: 24, count: 1, req: [{ id: 8, count: 4 }, { id: 15, count: 2 }], name: 'TNT Block' },
-    { out: 36, count: 1, req: [{ id: 35, count: 1 }, { id: 14, count: 1 }], name: 'Jack o Lantern' },
-    { out: 37, count: 1, req: [{ id: 16, count: 9 }], name: 'Diamond Block' }
+// --- UNIVERSAL TECH TREE DATABASE ---
+// Coordinates centered around Core Hub at (1200, 900)
+const TECH_NODES = [
+  // NORTH BRANCH: DATA & AI (CYAN)
+  {
+    id: 'uplink', name: 'DATA UPLINK', branch: 'systems', tag: 'SYS', icon: 'radar',
+    x: 1142, y: 670, req: [], maxLvl: 15,
+    costType: 'data', baseCost: 10, costMult: 1.45,
+    desc: 'Establishes continuous orbital telemetry streams, passively generating Research Data.',
+    effectText: (lvl) => `+${(lvl * 1.5).toFixed(1)} RD/sec`,
+    onTick: (lvl, dt, state) => { state.data += lvl * 1.5 * dt; }
+  },
+  {
+    id: 'overclock', name: 'NEURAL PING', branch: 'systems', tag: 'CLK', icon: 'chip',
+    x: 960, y: 670, req: ['uplink'], maxLvl: 12,
+    costType: 'data', baseCost: 35, costMult: 1.6,
+    desc: 'Amplifies manual telemetry ping throughput and boosts passive data harmonics by 15% per level.',
+    effectText: (lvl) => `+${lvl * 3} Click / +${lvl * 15}% RD`,
+    getClickBonus: (lvl) => lvl * 3,
+    getDataMult: (lvl) => 1 + (lvl * 0.15)
+  },
+  {
+    id: 'sat_net', name: 'RECON ARRAY', branch: 'systems', tag: 'ORB', icon: 'satellite',
+    x: 1142, y: 500, req: ['uplink'], maxLvl: 15,
+    costType: 'data', baseCost: 120, costMult: 1.5,
+    desc: 'Deploys low-orbit sensor constellations that rapidly scan deep-space anomalies.',
+    effectText: (lvl) => `+${(lvl * 8).toFixed(1)} RD/sec`,
+    onTick: (lvl, dt, state) => { state.data += lvl * 8 * dt; }
+  },
+  {
+    id: 'ai_core', name: 'SYNTHETIC AI', branch: 'systems', tag: 'AI', icon: 'chip',
+    x: 1320, y: 500, req: ['sat_net'], maxLvl: 10,
+    costType: 'credits', baseCost: 150, costMult: 1.75,
+    desc: 'Autonomous heuristic algorithms optimize all resource synthesis across every branch.',
+    effectText: (lvl) => `+${lvl * 25}% Global Output`,
+    getGlobalMult: (lvl) => 1 + (lvl * 0.25)
+  },
+
+  // WEST BRANCH: INDUSTRY & ALLOYS (AMBER)
+  {
+    id: 'smelter', name: 'AUTO FOUNDRY', branch: 'industry', tag: 'IND', icon: 'foundry',
+    x: 940, y: 842, req: ['uplink'], maxLvl: 15,
+    costType: 'data', baseCost: 50, costMult: 1.5,
+    desc: 'Refines raw asteroid slag into standardized Alloy Credits for heavy construction.',
+    effectText: (lvl) => `+${(lvl * 2.0).toFixed(1)} CR/sec`,
+    onTick: (lvl, dt, state) => { state.credits += lvl * 2.0 * dt; }
+  },
+  {
+    id: 'nanolathe', name: 'NANO-LATHE', branch: 'industry', tag: 'FAB', icon: 'chip',
+    x: 760, y: 760, req: ['smelter'], maxLvl: 12,
+    costType: 'credits', baseCost: 80, costMult: 1.6,
+    desc: 'Molecular assembly lines double Alloy Credit yield and feed surplus telemetry to labs.',
+    effectText: (lvl) => `+${(lvl * 6.5).toFixed(1)} CR/sec`,
+    onTick: (lvl, dt, state) => { state.credits += lvl * 6.5 * dt; }
+  },
+  {
+    id: 'reactor', name: 'FUSION GRID', branch: 'industry', tag: 'PWR', icon: 'reactor',
+    x: 760, y: 930, req: ['smelter'], maxLvl: 10,
+    costType: 'credits', baseCost: 220, costMult: 1.7,
+    desc: 'High-density magnetic confinement reactors supercharge industrial and research throughput.',
+    effectText: (lvl) => `+${lvl * 20}% CR & RD/sec`,
+    getDataMult: (lvl) => 1 + (lvl * 0.20),
+    getCreditMult: (lvl) => 1 + (lvl * 0.20)
+  },
+
+  // EAST BRANCH: AEROSPACE & BALLISTICS (CRIMSON)
+  {
+    id: 'interceptor', name: 'INTERCEPTOR', branch: 'combat', tag: 'AIR', icon: 'jet',
+    x: 1340, y: 842, req: ['uplink'], maxLvl: 15,
+    costType: 'data', baseCost: 75, costMult: 1.55,
+    desc: 'Launches autonomous strike craft to secure high-yield salvage sectors.',
+    effectText: (lvl) => `+${(lvl * 4.5).toFixed(1)} RD & +${(lvl * 1.5).toFixed(1)} CR/s`,
+    onTick: (lvl, dt, state) => {
+      state.data += lvl * 4.5 * dt;
+      state.credits += lvl * 1.5 * dt;
+    }
+  },
+  {
+    id: 'ordnance', name: 'RAIL ORDNANCE', branch: 'combat', tag: 'WPN', icon: 'missile',
+    x: 1520, y: 760, req: ['interceptor'], maxLvl: 12,
+    costType: 'credits', baseCost: 140, costMult: 1.65,
+    desc: 'Kinetic bombardment clears orbital debris fields, yielding heavy Alloy bounties.',
+    effectText: (lvl) => `+${(lvl * 14).toFixed(1)} CR/sec`,
+    onTick: (lvl, dt, state) => { state.credits += lvl * 14 * dt; }
+  },
+  {
+    id: 'wing_wingman', name: 'STRIKE WING', branch: 'combat', tag: 'SQD', icon: 'jet',
+    x: 1520, y: 930, req: ['interceptor'], maxLvl: 10,
+    costType: 'credits', baseCost: 400, costMult: 1.8,
+    desc: 'Coordinated squadron sorties harvest exotic Quantum Cores from deep-sector anomalies.',
+    effectText: (lvl) => `+${(lvl * 0.05).toFixed(2)} QC/sec`,
+    onTick: (lvl, dt, state) => { state.quantum += lvl * 0.05 * dt; }
+  },
+
+  // SOUTH BRANCH: QUANTUM & ASCENSION (EMERALD)
+  {
+    id: 'q_sieve', name: 'QUANTUM SIEVE', branch: 'quantum', tag: 'QTM', icon: 'quantum',
+    x: 1142, y: 1060, req: ['smelter', 'interceptor'], maxLvl: 12,
+    costType: 'credits', baseCost: 650, costMult: 1.75,
+    desc: 'Extracts zero-point fluctuations from vacuum space to synthesize Quantum Cores.',
+    effectText: (lvl) => `+${(lvl * 0.12).toFixed(2)} QC/sec`,
+    onTick: (lvl, dt, state) => { state.quantum += lvl * 0.12 * dt; }
+  },
+  {
+    id: 'chronos', name: 'CHRONO ENGINE', branch: 'quantum', tag: 'TMP', icon: 'reactor',
+    x: 960, y: 1180, req: ['q_sieve'], maxLvl: 8,
+    costType: 'quantum', baseCost: 5, costMult: 1.9,
+    desc: 'Compresses local spacetime, accelerating all tick calculations across the entire tech tree.',
+    effectText: (lvl) => `${(1 + lvl * 0.35).toFixed(2)}x Simulation Speed`,
+    getGlobalMult: (lvl) => 1 + (lvl * 0.35)
+  },
+  {
+    id: 'dyson', name: 'DYSON SWARM', branch: 'quantum', tag: 'END', icon: 'dyson',
+    x: 1320, y: 1180, req: ['q_sieve'], maxLvl: 10,
+    costType: 'quantum', baseCost: 12, costMult: 2.0,
+    desc: 'Encloses the host star in a megastructure collector, generating near-limitless universal output.',
+    effectText: (lvl) => `+${lvl * 150} RD, +${lvl * 80} CR, +${(lvl * 0.5).toFixed(2)} QC/s`,
+    onTick: (lvl, dt, state) => {
+      state.data += lvl * 150 * dt;
+      state.credits += lvl * 80 * dt;
+      state.quantum += lvl * 0.5 * dt;
+    }
+  }
 ];
 
-// --- TEXTURE ATLAS SLICING & FALLBACK SYSTEM ---
-const textures = {};
-const crackTextures = [];
-
-function buildFallbackTextures() {
-    for (let id in BLOCKS) {
-        const b = BLOCKS[id];
-        if (id == 0) continue;
-        const c = document.createElement('canvas');
-        c.width = 16;
-        c.height = 16;
-        const x = c.getContext('2d');
-
-        if (b.isItem) {
-            x.fillStyle = b.color;
-            if (b.toolType === 'pickaxe') {
-                x.fillStyle = '#6d4c41';
-                x.fillRect(7, 5, 2, 10);
-                x.fillStyle = b.color;
-                x.fillRect(3, 3, 10, 3);
-                x.fillRect(2, 5, 2, 2);
-                x.fillRect(12, 5, 2, 2);
-            } else if (b.damage) {
-                x.fillStyle = '#6d4c41';
-                x.fillRect(7, 11, 2, 4);
-                x.fillStyle = b.color;
-                x.fillRect(6, 2, 4, 9);
-                x.fillRect(4, 10, 8, 2);
-            } else {
-                x.beginPath();
-                x.arc(8, 8, 5, 0, Math.PI * 2);
-                x.fill();
-            }
-        } else {
-            x.fillStyle = b.color;
-            x.fillRect(0, 0, 16, 16);
-            for (let px = 0; px < 16; px++) {
-                for (let py = 0; py < 16; py++) {
-                    const rand = Math.sin(px * 12.9898 + py * 78.233 + id) * 43758.5453;
-                    const n = rand - Math.floor(rand);
-                    if (n > 0.7) { x.fillStyle = 'rgba(255,255,255,0.08)'; x.fillRect(px, py, 1, 1); }
-                    else if (n < 0.3) { x.fillStyle = 'rgba(0,0,0,0.12)'; x.fillRect(px, py, 1, 1); }
-                }
-            }
-        }
-        textures[id] = c;
-    }
-}
-
-function sliceTerrainAtlas(img) {
-    const tileW = img.width / 16;
-    const tileH = img.height / 16;
-
-    for (let id in BLOCKS) {
-        const b = BLOCKS[id];
-        if (!b.atlas) continue;
-
-        const [col, row] = b.atlas;
-        const c = document.createElement('canvas');
-        c.width = 16;
-        c.height = 16;
-        const x = c.getContext('2d');
-        x.imageSmoothingEnabled = false;
-        x.drawImage(img, col * tileW, row * tileH, tileW, tileH, 0, 0, 16, 16);
-
-        // Apply classic biome leaf tint to grayscale leaves tile (col 4, row 3)
-        if (b.tint) {
-            x.globalCompositeOperation = 'multiply';
-            x.fillStyle = b.tint;
-            x.fillRect(0, 0, 16, 16);
-            x.globalCompositeOperation = 'destination-in';
-            x.drawImage(img, col * tileW, row * tileH, tileW, tileH, 0, 0, 16, 16);
-            x.globalCompositeOperation = 'source-over';
-        }
-
-        textures[id] = c;
-    }
-
-    // Slice the 10 breaking crack stages on bottom row (row 15, cols 0..9)
-    crackTextures.length = 0;
-    for (let stage = 0; stage < 10; stage++) {
-        const c = document.createElement('canvas');
-        c.width = 16;
-        c.height = 16;
-        const x = c.getContext('2d');
-        x.imageSmoothingEnabled = false;
-        x.drawImage(img, stage * tileW, 15 * tileH, tileW, tileH, 0, 0, 16, 16);
-        crackTextures.push(c);
-    }
-
-    updateHotbarUI();
-    document.getElementById('atlas-status').textContent = 'Terrain Atlas: Active (16x16)';
-    document.getElementById('atlas-status').style.color = '#2ecc71';
-}
-
-buildFallbackTextures();
-
-// Load the Minecraft Wiki terrain.png directly via Wikimedia Commons CDN with fallback
-const atlasImg = new Image();
-atlasImg.crossOrigin = 'Anonymous';
-atlasImg.onload = () => sliceTerrainAtlas(atlasImg);
-atlasImg.onerror = () => {
-    document.getElementById('atlas-status').textContent = 'CDN Blocked — Select terrain.png below:';
-    document.getElementById('atlas-status').style.color = '#f39c12';
-};
-atlasImg.src = 'https://static.wikia.nocookie.net/minecraft_gamepedia/images/0/07/201301031509_terrain.png';
-
-// Local file picker support in case of offline use or strict CORS
-document.getElementById('file-input').addEventListener('change', e => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-        const localImg = new Image();
-        localImg.onload = () => sliceTerrainAtlas(localImg);
-        localImg.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
-});
-
-// --- INFINITE CHUNK SYSTEM ---
-const chunks = new Map();
-
-function getBiome(wx) {
-    const val = biomeNoise.fbm1D(wx * 0.008, 3);
-    if (val < 0.36) return 'Desert';
-    if (val > 0.65) return 'Snowy Tundra';
-    return 'Plains';
-}
-
-function generateChunk(cx) {
-    const data = new Uint8Array(CHUNK_WIDTH * WORLD_HEIGHT);
-    const startX = cx * CHUNK_WIDTH;
-
-    for (let lx = 0; lx < CHUNK_WIDTH; lx++) {
-        const wx = startX + lx;
-        const biome = getBiome(wx);
-        const heightNoise = worldNoise.fbm1D(wx * 0.025, 4);
-        const hillNoise = worldNoise.fbm1D(wx * 0.08, 2);
-        const surfaceY = Math.floor(42 + heightNoise * 28 + (biome === 'Desert' ? 4 : hillNoise * 8));
-        const waterLevel = 58;
-
-        for (let y = 0; y < WORLD_HEIGHT; y++) {
-            const idx = lx + y * CHUNK_WIDTH;
-
-            if (y === WORLD_HEIGHT - 1) {
-                data[idx] = 9; // Bedrock
-                continue;
-            }
-
-            if (y < surfaceY) {
-                if (y >= waterLevel && biome !== 'Desert') {
-                    data[idx] = 13; // Water
-                } else {
-                    data[idx] = 0; // Air
-                }
-            } else if (y === surfaceY) {
-                if (y >= waterLevel && biome !== 'Desert') {
-                    data[idx] = 8; // Sand underwater
-                } else if (biome === 'Desert') {
-                    data[idx] = 8;
-                } else if (biome === 'Snowy Tundra') {
-                    data[idx] = 26;
-                } else {
-                    data[idx] = 1; // Grass
-                }
-            } else if (y < surfaceY + 4) {
-                data[idx] = (biome === 'Desert') ? 8 : 2; // Dirt / Sand
-            } else {
-                const cave = caveNoise.smoothNoise2D(wx * 0.09, y * 0.09);
-                const cave2 = caveNoise.smoothNoise2D(wx * 0.18 + 50, y * 0.18 + 50);
-                if (cave > 0.66 && cave2 > 0.45 && y < WORLD_HEIGHT - 5) {
-                    data[idx] = 0; // Cave air
-                } else {
-                    const oreRand = worldNoise.noise2D(wx, y);
-                    if (y > 95 && oreRand > 0.986) data[idx] = 12; // Diamond
-                    else if (y > 88 && oreRand > 0.978) data[idx] = 31; // Redstone
-                    else if (y > 78 && oreRand > 0.972) data[idx] = 30; // Gold
-                    else if (y > 62 && oreRand > 0.962) data[idx] = 11; // Iron
-                    else if (y > 45 && oreRand > 0.945) data[idx] = 10; // Coal
-                    else data[idx] = 3; // Stone
-                }
-            }
-        }
-
-        // Trees, Cacti & Pumpkins
-        if (surfaceY < waterLevel - 1 && lx >= 2 && lx <= CHUNK_WIDTH - 3) {
-            const treeChance = worldNoise.noise2D(wx, 123);
-            if (biome === 'Plains' && treeChance > 0.88) {
-                const trunkHeight = 4 + Math.floor(worldNoise.noise2D(wx, 456) * 3);
-                for (let ty = 1; ty <= trunkHeight; ty++) {
-                    if (surfaceY - ty > 0) data[lx + (surfaceY - ty) * CHUNK_WIDTH] = 5;
-                }
-                const leafStart = surfaceY - trunkHeight;
-                for (let ox = -2; ox <= 2; ox++) {
-                    for (let oy = -2; oy <= 1; oy++) {
-                        if (Math.abs(ox) === 2 && oy === -2) continue;
-                        const tx = lx + ox;
-                        const ty = leafStart + oy;
-                        if (tx >= 0 && tx < CHUNK_WIDTH && ty > 0) {
-                            if (data[tx + ty * CHUNK_WIDTH] === 0) {
-                                data[tx + ty * CHUNK_WIDTH] = 6;
-                            }
-                        }
-                    }
-                }
-            } else if (biome === 'Plains' && treeChance > 0.85 && treeChance <= 0.865) {
-                data[lx + (surfaceY - 1) * CHUNK_WIDTH] = 35; // Wild Pumpkin
-            } else if (biome === 'Desert' && treeChance > 0.92) {
-                const h = 2 + Math.floor(worldNoise.noise2D(wx, 789) * 2);
-                for (let ty = 1; ty <= h; ty++) {
-                    if (surfaceY - ty > 0) data[lx + (surfaceY - ty) * CHUNK_WIDTH] = 25;
-                }
-            }
-        }
-    }
-
-    chunks.set(cx, data);
-    return data;
-}
-
-function getBlock(wx, wy) {
-    if (wy < 0 || wy >= WORLD_HEIGHT) return 0;
-    const cx = Math.floor(wx / CHUNK_WIDTH);
-    const lx = ((wx % CHUNK_WIDTH) + CHUNK_WIDTH) % CHUNK_WIDTH;
-    let chunk = chunks.get(cx);
-    if (!chunk) chunk = generateChunk(cx);
-    return chunk[lx + wy * CHUNK_WIDTH];
-}
-
-function setBlock(wx, wy, id) {
-    if (wy < 0 || wy >= WORLD_HEIGHT) return;
-    const cx = Math.floor(wx / CHUNK_WIDTH);
-    const lx = ((wx % CHUNK_WIDTH) + CHUNK_WIDTH) % CHUNK_WIDTH;
-    let chunk = chunks.get(cx);
-    if (!chunk) chunk = generateChunk(cx);
-    chunk[lx + wy * CHUNK_WIDTH] = id;
-}
-
 // --- GAME STATE ---
-const player = {
-    x: 0,
-    y: 20 * TILE_SIZE,
-    w: 22,
-    h: 54,
-    vx: 0,
-    vy: 0,
-    speed: 4.5,
-    jumpForce: -10.5,
-    grounded: false,
-    inWater: false,
-    facing: 1,
-    health: 10,
-    maxHealth: 10,
-    invulnTimer: 0,
-    walkAnim: 0,
-    swingAnim: 0,
-    selectedSlot: 0,
-    inventory: [
-        { id: 17, count: 1 },  // Wood Pickaxe
-        { id: 20, count: 1 },  // Wood Sword
-        { id: 7, count: 32 },  // Oak Planks
-        { id: 14, count: 16 }, // Torches
-        { id: 27, count: 16 }, // Bricks
-        { id: 21, count: 16 }, // Glass
-        { id: 24, count: 4 },  // TNT
-        { id: 32, count: 8 },  // Glowstone
-        { id: 28, count: 8 }   // Bookshelf
-    ]
+let state = {
+  data: 15,
+  credits: 0,
+  quantum: 0,
+  levels: {},
+  selectedId: 'uplink'
 };
 
-while (getBlock(0, Math.floor(player.y / TILE_SIZE)) === 0 && player.y < WORLD_HEIGHT * TILE_SIZE) {
-    player.y += TILE_SIZE;
-}
-player.y -= player.h + 10;
+TECH_NODES.forEach(n => state.levels[n.id] = 0);
 
-const entities = [];
-const particles = [];
-let worldTime = 4000;
-let miningTarget = null;
-let miningProgress = 0;
-let craftingOpen = false;
+// --- PAN & ZOOM CAMERA STATE ---
+let cam = { x: 0, y: 0, scale: 1, isDragging: false, startX: 0, startY: 0 };
 
-// --- INVENTORY & UI ---
-function addItem(id, count = 1) {
-    if (id === 0) return;
-    const block = BLOCKS[id];
-    const stackable = !block.toolType && !block.damage;
-
-    if (stackable) {
-        for (let slot of player.inventory) {
-            if (slot && slot.id === id && slot.count < 64) {
-                const space = 64 - slot.count;
-                const add = Math.min(space, count);
-                slot.count += add;
-                count -= add;
-                if (count <= 0) { updateHotbarUI(); return true; }
-            }
-        }
-    }
-
-    for (let i = 0; i < player.inventory.length; i++) {
-        if (!player.inventory[i]) {
-            player.inventory[i] = { id, count };
-            updateHotbarUI();
-            return true;
-        }
-    }
-    return false;
+function centerCamera() {
+  cam.scale = 1;
+  cam.x = (window.innerWidth / 2) - 1200;
+  cam.y = (window.innerHeight / 2) - 900;
+  updateCameraTransform();
 }
 
-function removeItem(id, count = 1) {
-    for (let i = 0; i < player.inventory.length; i++) {
-        const slot = player.inventory[i];
-        if (slot && slot.id === id) {
-            if (slot.count > count) {
-                slot.count -= count;
-                updateHotbarUI();
-                return true;
-            } else {
-                count -= slot.count;
-                player.inventory[i] = null;
-                if (count === 0) { updateHotbarUI(); return true; }
-            }
-        }
-    }
-    updateHotbarUI();
-    return false;
+function updateCameraTransform() {
+  const world = document.getElementById('world');
+  world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.scale})`;
 }
 
-function countItem(id) {
-    return player.inventory.reduce((acc, s) => (s && s.id === id ? acc + s.count : acc), 0);
-}
-
-function updateHotbarUI() {
-    const hb = document.getElementById('hotbar');
-    hb.innerHTML = '';
-    for (let i = 0; i < 9; i++) {
-        const slot = document.createElement('div');
-        slot.className = 'slot' + (i === player.selectedSlot ? ' active' : '');
-        slot.innerHTML = `<span class="slot-key">${i + 1}</span>`;
-        const item = player.inventory[i];
-        if (item && textures[item.id]) {
-            const img = document.createElement('img');
-            img.src = textures[item.id].toDataURL();
-            img.className = 'slot-preview';
-            slot.appendChild(img);
-            if (item.count > 1) {
-                const cnt = document.createElement('span');
-                cnt.className = 'slot-count';
-                cnt.textContent = item.count;
-                slot.appendChild(cnt);
-            }
-        }
-        hb.appendChild(slot);
-    }
-}
-
-function updateHealthUI() {
-    const hb = document.getElementById('health-bar');
-    hb.innerHTML = '';
-    for (let i = 0; i < player.maxHealth; i++) {
-        const h = document.createElement('div');
-        h.className = 'heart' + (i >= player.health ? ' empty' : '');
-        hb.appendChild(h);
-    }
-}
-
-function updateCraftingUI() {
-    const list = document.getElementById('recipes-list');
-    list.innerHTML = '';
-    RECIPES.forEach(r => {
-        const canCraft = r.req.every(req => countItem(req.id) >= req.count);
-        const div = document.createElement('div');
-        div.className = 'recipe' + (canCraft ? '' : ' disabled');
-        const reqText = r.req.map(req => `${req.count}x ${BLOCKS[req.id].name}`).join(', ');
-        div.innerHTML = `<span><strong>${r.name}</strong></span><span>Needs: ${reqText}</span>`;
-        if (canCraft) {
-            div.onclick = () => {
-                r.req.forEach(req => removeItem(req.id, req.count));
-                addItem(r.out, r.count);
-                updateCraftingUI();
-            };
-        }
-        list.appendChild(div);
-    });
-}
-
-updateHotbarUI();
-updateHealthUI();
-
-// --- INPUT HANDLING ---
-const keys = {};
-const mouse = { x: 0, y: 0, left: false, right: false };
-
-window.addEventListener('keydown', e => {
-    keys[e.code] = true;
-    if (e.code.startsWith('Digit')) {
-        const num = parseInt(e.code.replace('Digit', ''));
-        if (num >= 1 && num <= 9) {
-            player.selectedSlot = num - 1;
-            updateHotbarUI();
-        }
-    }
-    if (e.code === 'KeyE') {
-        craftingOpen = !craftingOpen;
-        document.getElementById('crafting-menu').style.display = craftingOpen ? 'block' : 'none';
-        if (craftingOpen) updateCraftingUI();
-    }
-    if (e.code === 'KeyT') worldTime = (worldTime + 6000) % 24000;
-    if (e.code === 'KeyR') respawnPlayer();
+// Viewport Mouse/Wheel Handlers
+const viewport = document.getElementById('viewport');
+viewport.addEventListener('mousedown', (e) => {
+  if (e.target.closest('.node') || e.target.closest('.core-hub')) return;
+  cam.isDragging = true;
+  cam.startX = e.clientX - cam.x;
+  cam.startY = e.clientY - cam.y;
 });
 
-window.addEventListener('keyup', e => keys[e.code] = false);
-
-canvas.addEventListener('mousemove', e => {
-    mouse.x = e.clientX;
-    mouse.y = e.clientY;
+window.addEventListener('mousemove', (e) => {
+  if (!cam.isDragging) return;
+  cam.x = e.clientX - cam.startX;
+  cam.y = e.clientY - cam.startY;
+  updateCameraTransform();
 });
 
-canvas.addEventListener('mousedown', e => {
-    if (craftingOpen) return;
-    if (e.button === 0) {
-        mouse.left = true;
-        player.swingAnim = 1;
-        attackMobs();
-    }
-    if (e.button === 2) {
-        mouse.right = true;
-        handleRightClick();
-    }
+window.addEventListener('mouseup', () => {
+  cam.isDragging = false;
 });
 
-window.addEventListener('mouseup', e => {
-    if (e.button === 0) {
-        mouse.left = false;
-        miningTarget = null;
-        miningProgress = 0;
+viewport.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const zoomIntensity = 0.08;
+  const delta = e.deltaY < 0 ? 1 : -1;
+  const newScale = Math.min(Math.max(0.45, cam.scale + delta * zoomIntensity), 1.65);
+  
+  const rect = viewport.getBoundingClientRect();
+  const mouseX = e.clientX - rect.left;
+  const mouseY = e.clientY - rect.top;
+
+  cam.x = mouseX - (mouseX - cam.x) * (newScale / cam.scale);
+  cam.y = mouseY - (mouseY - cam.y) * (newScale / cam.scale);
+  cam.scale = newScale;
+  updateCameraTransform();
+}, { passive: false });
+
+// --- CORE MECHANICS ---
+function getCost(node) {
+  const lvl = state.levels[node.id] || 0;
+  if (lvl >= node.maxLvl) return Infinity;
+  return Math.floor(node.baseCost * Math.pow(node.costMult, lvl));
+}
+
+function isNodeAvailable(node) {
+  if (node.req.length === 0) return true;
+  return node.req.every(reqId => (state.levels[reqId] || 0) > 0);
+}
+
+function canAfford(node) {
+  const cost = getCost(node);
+  if (cost === Infinity) return false;
+  return state[node.costType] >= cost;
+}
+
+function formatNum(num) {
+  if (num >= 1e9) return (num / 1e9).toFixed(2) + 'B';
+  if (num >= 1e6) return (num / 1e6).toFixed(2) + 'M';
+  if (num >= 1e4) return (num / 1e3).toFixed(1) + 'K';
+  return Math.floor(num).toLocaleString();
+}
+
+function getCurrencyLabel(type) {
+  if (type === 'data') return 'RD';
+  if (type === 'credits') return 'CR';
+  return 'QC';
+}
+
+function getMultipliers() {
+  let globalMult = 1;
+  let dataMult = 1;
+  let creditMult = 1;
+  let clickBonus = 1;
+
+  TECH_NODES.forEach(n => {
+    const lvl = state.levels[n.id] || 0;
+    if (lvl > 0) {
+      if (n.getGlobalMult) globalMult *= n.getGlobalMult(lvl);
+      if (n.getDataMult) dataMult *= n.getDataMult(lvl);
+      if (n.getCreditMult) creditMult *= n.getCreditMult(lvl);
+      if (n.getClickBonus) clickBonus += n.getClickBonus(lvl);
     }
-    if (e.button === 2) mouse.right = false;
-});
+  });
 
-window.addEventListener('wheel', e => {
-    if (e.deltaY > 0) player.selectedSlot = (player.selectedSlot + 1) % 9;
-    else player.selectedSlot = (player.selectedSlot + 8) % 9;
-    updateHotbarUI();
-});
-
-canvas.addEventListener('contextmenu', e => e.preventDefault());
-
-// --- PHYSICS & COLLISIONS ---
-function checkCollision(rect) {
-    const startX = Math.floor(rect.x / TILE_SIZE);
-    const endX = Math.floor((rect.x + rect.w - 0.01) / TILE_SIZE);
-    const startY = Math.floor(rect.y / TILE_SIZE);
-    const endY = Math.floor((rect.y + rect.h - 0.01) / TILE_SIZE);
-
-    for (let x = startX; x <= endX; x++) {
-        for (let y = startY; y <= endY; y++) {
-            const id = getBlock(x, y);
-            if (BLOCKS[id] && BLOCKS[id].solid) return true;
-        }
-    }
-    return false;
+  return { globalMult, dataMult, creditMult, clickBonus };
 }
 
-function checkWater(rect) {
-    const cx = Math.floor((rect.x + rect.w / 2) / TILE_SIZE);
-    const cy = Math.floor((rect.y + rect.h / 2) / TILE_SIZE);
-    return getBlock(cx, cy) === 13;
+function manualPing() {
+  const { clickBonus, globalMult } = getMultipliers();
+  state.data += clickBonus * globalMult;
+  updateHUD();
 }
 
-function moveEntity(ent) {
-    ent.inWater = checkWater(ent);
-    const grav = ent.inWater ? GRAVITY * 0.25 : GRAVITY;
-    const maxFall = ent.inWater ? 3 : TERMINAL_VELOCITY;
-
-    ent.vy = Math.min(ent.vy + grav, maxFall);
-    ent.x += ent.vx;
-    if (checkCollision(ent)) { ent.x -= ent.vx; ent.vx = 0; }
-
-    ent.y += ent.vy;
-    ent.grounded = false;
-    if (checkCollision(ent)) {
-        if (ent.vy > 0) ent.grounded = true;
-        ent.y -= ent.vy;
-        ent.vy = 0;
-    }
+function selectNode(id) {
+  state.selectedId = id;
+  renderTree();
+  updateInspector();
 }
 
-// --- INTERACTIONS & COMBAT ---
-function getHoveredBlock() {
-    const camX = player.x + player.w / 2 - canvas.width / 2;
-    const camY = player.y + player.h / 2 - canvas.height / 2;
-    const wx = Math.floor((mouse.x + camX) / TILE_SIZE);
-    const wy = Math.floor((mouse.y + camY) / TILE_SIZE);
-    const dist = Math.hypot((wx * TILE_SIZE + TILE_SIZE / 2) - (player.x + player.w / 2),
-                            (wy * TILE_SIZE + TILE_SIZE / 2) - (player.y + player.h / 2));
-    return { wx, wy, inReach: dist <= REACH };
+function buySelected() {
+  const node = TECH_NODES.find(n => n.id === state.selectedId);
+  if (!node || !isNodeAvailable(node) || !canAfford(node)) return;
+
+  const cost = getCost(node);
+  state[node.costType] -= cost;
+  state.levels[node.id]++;
+  
+  updateTierBadges();
+  renderTree();
+  updateInspector();
+  updateHUD();
 }
 
-function handleRightClick() {
-    const { wx, wy, inReach } = getHoveredBlock();
-    if (!inReach) return;
-
-    const targetId = getBlock(wx, wy);
-    const targetBlock = BLOCKS[targetId];
-
-    if (targetBlock && targetBlock.interactable) {
-        if (targetBlock.interactable === 'explode') {
-            setBlock(wx, wy, 0);
-            spawnPrimedTNT(wx, wy);
-            return;
-        }
-        if (targetBlock.interactable === 'craft') {
-            craftingOpen = true;
-            document.getElementById('crafting-menu').style.display = 'block';
-            updateCraftingUI();
-            return;
-        }
-        if (targetBlock.interactable === 'smelt') {
-            if (countItem(11) > 0 && countItem(15) > 0) {
-                removeItem(11, 1);
-                removeItem(15, 1);
-                addItem(23, 1);
-                spawnParticles(wx * TILE_SIZE + 16, wy * TILE_SIZE + 16, '#e67e22', 12);
-            }
-            return;
-        }
-    }
-
-    const held = player.inventory[player.selectedSlot];
-    if (!held || BLOCKS[held.id].isItem) return;
-
-    if (targetId === 0 || targetId === 13) {
-        const blockRect = { x: wx * TILE_SIZE, y: wy * TILE_SIZE, w: TILE_SIZE, h: TILE_SIZE };
-        if (BLOCKS[held.id].solid &&
-            player.x < blockRect.x + blockRect.w &&
-            player.x + player.w > blockRect.x &&
-            player.y < blockRect.y + blockRect.h &&
-            player.y + player.h > blockRect.y) {
-            return;
-        }
-
-        setBlock(wx, wy, held.id);
-        player.swingAnim = 1;
-        held.count--;
-        if (held.count <= 0) player.inventory[player.selectedSlot] = null;
-        updateHotbarUI();
-        triggerSandPhysics(wx, wy);
-    }
+function updateTierBadges() {
+  const totalLvls = Object.values(state.levels).reduce((a, b) => a + b, 0);
+  document.getElementById('tier-2').classList.toggle('active', totalLvls >= 8);
+  document.getElementById('tier-3').classList.toggle('active', totalLvls >= 25);
 }
 
-function triggerSandPhysics(wx, wy) {
-    for (let dy = 0; dy >= -10; dy--) {
-        const id = getBlock(wx, wy + dy);
-        if (BLOCKS[id] && BLOCKS[id].gravity && getBlock(wx, wy + dy + 1) === 0) {
-            setBlock(wx, wy + dy, 0);
-            entities.push({
-                type: 'falling_block',
-                blockId: id,
-                x: wx * TILE_SIZE,
-                y: (wy + dy) * TILE_SIZE,
-                w: TILE_SIZE,
-                h: TILE_SIZE,
-                vx: 0,
-                vy: 1
-            });
-        }
-    }
-}
+// --- RENDERING ENGINE ---
+function buildTreeDOM() {
+  const container = document.getElementById('nodes-container');
+  const svg = document.getElementById('wires-svg');
+  container.innerHTML = '';
+  svg.innerHTML = '';
 
-function spawnPrimedTNT(wx, wy) {
-    entities.push({
-        type: 'tnt',
-        x: wx * TILE_SIZE,
-        y: wy * TILE_SIZE,
-        w: TILE_SIZE,
-        h: TILE_SIZE,
-        vx: (Math.random() - 0.5) * 3,
-        vy: -4,
-        fuse: 90
-    });
-}
-
-function explode(cx, cy, radius) {
-    spawnParticles(cx * TILE_SIZE + 16, cy * TILE_SIZE + 16, '#fff', 40);
-    spawnParticles(cx * TILE_SIZE + 16, cy * TILE_SIZE + 16, '#e74c3c', 30);
-    for (let x = cx - radius; x <= cx + radius; x++) {
-        for (let y = cy - radius; y <= cy + radius; y++) {
-            if (Math.hypot(x - cx, y - cy) <= radius) {
-                const id = getBlock(x, y);
-                if (id !== 0 && id !== 9) {
-                    if (id === 24) {
-                        setBlock(x, y, 0);
-                        spawnPrimedTNT(x, y);
-                    } else {
-                        if (Math.random() < 0.3 && BLOCKS[id].drop) spawnDrop(x, y, BLOCKS[id].drop);
-                        setBlock(x, y, 0);
-                    }
-                }
-            }
-        }
-    }
-}
-
-function spawnDrop(wx, wy, id) {
-    if (!id) return;
-    entities.push({
-        type: 'drop',
-        itemId: id,
-        x: wx * TILE_SIZE + 8,
-        y: wy * TILE_SIZE + 8,
-        w: 16,
-        h: 16,
-        vx: (Math.random() - 0.5) * 4,
-        vy: -4,
-        bob: Math.random() * Math.PI * 2,
-        pickupDelay: 20
-    });
-}
-
-function spawnParticles(x, y, color, count) {
-    for (let i = 0; i < count; i++) {
-        particles.push({
-            x, y,
-            vx: (Math.random() - 0.5) * 6,
-            vy: (Math.random() - 0.8) * 6,
-            size: 3 + Math.random() * 4,
-            color,
-            life: 25 + Math.random() * 20
+  // Draw orthogonal circuit connections (Image 1 & 2 aesthetic)
+  TECH_NODES.forEach(node => {
+    const startPoints = node.req.length === 0 
+      ? [{ x: 1200, y: 840 }] // Connect from Core Hub
+      : node.req.map(rId => {
+          const parent = TECH_NODES.find(p => p.id === rId);
+          return { x: parent.x + 58, y: parent.y + 58, parentId: rId };
         });
-    }
-}
 
-function attackMobs() {
-    const camX = player.x + player.w / 2 - canvas.width / 2;
-    const camY = player.y + player.h / 2 - canvas.height / 2;
-    const mx = mouse.x + camX;
-    const my = mouse.y + camY;
+    const targetX = node.x + 58;
+    const targetY = node.y + 58;
 
-    const held = player.inventory[player.selectedSlot];
-    const dmg = (held && BLOCKS[held.id].damage) ? BLOCKS[held.id].damage : 2;
+    startPoints.forEach(pt => {
+      const midY = (pt.y + targetY) / 2;
+      const d = `M ${pt.x} ${pt.y} L ${pt.x} ${midY} L ${targetX} ${midY} L ${targetX} ${targetY}`;
+      
+      const pathBg = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      pathBg.setAttribute('d', d);
+      pathBg.setAttribute('class', 'wire-bg');
+      svg.appendChild(pathBg);
 
-    for (let ent of entities) {
-        if (ent.type === 'zombie' || ent.type === 'pig') {
-            if (mx >= ent.x - 10 && mx <= ent.x + ent.w + 10 &&
-                my >= ent.y - 10 && my <= ent.y + ent.h + 10) {
-                const dist = Math.hypot(ent.x - player.x, ent.y - player.y);
-                if (dist <= REACH) {
-                    ent.health -= dmg;
-                    ent.vy = -5;
-                    ent.vx = (ent.x > player.x ? 1 : -1) * 6;
-                    ent.hurtTimer = 15;
-                    spawnParticles(ent.x + ent.w / 2, ent.y + ent.h / 2, '#e74c3c', 10);
-                }
-            }
-        }
-    }
-}
-
-function respawnPlayer() {
-    player.health = player.maxHealth;
-    player.x = 0;
-    player.y = 10 * TILE_SIZE;
-    player.vx = 0;
-    player.vy = 0;
-    updateHealthUI();
-}
-
-// --- MAIN UPDATE LOOP ---
-function update() {
-    if (craftingOpen) return;
-
-    worldTime = (worldTime + 1) % 24000;
-    const isNight = worldTime > 13000 && worldTime < 23000;
-
-    player.vx = 0;
-    if (keys['KeyA'] || keys['ArrowLeft']) { player.vx = -player.speed; player.facing = -1; }
-    if (keys['KeyD'] || keys['ArrowRight']) { player.vx = player.speed; player.facing = 1; }
-    if (keys['Space'] || keys['KeyW'] || keys['ArrowUp']) {
-        if (player.grounded) { player.vy = player.jumpForce; player.grounded = false; }
-        else if (player.inWater) { player.vy = -3.5; }
-    }
-
-    moveEntity(player);
-
-    const pTileX = Math.floor((player.x + player.w / 2) / TILE_SIZE);
-    const pTileY = Math.floor((player.y + player.h / 2) / TILE_SIZE);
-    if (getBlock(pTileX, pTileY) === 25 && player.invulnTimer <= 0) damagePlayer(1);
-
-    if (player.invulnTimer > 0) player.invulnTimer--;
-    if (Math.abs(player.vx) > 0.1 && player.grounded) player.walkAnim += 0.25;
-    else player.walkAnim = 0;
-    if (player.swingAnim > 0) player.swingAnim = Math.max(0, player.swingAnim - 0.12);
-
-    // Mining Logic
-    if (mouse.left) {
-        const { wx, wy, inReach } = getHoveredBlock();
-        const blockId = getBlock(wx, wy);
-        const block = BLOCKS[blockId];
-
-        if (inReach && blockId !== 0 && block.hardness !== Infinity) {
-            player.swingAnim = 1;
-            if (!miningTarget || miningTarget.wx !== wx || miningTarget.wy !== wy) {
-                miningTarget = { wx, wy };
-                miningProgress = 0;
-            }
-
-            const held = player.inventory[player.selectedSlot];
-            const heldBlock = held ? BLOCKS[held.id] : null;
-            let speed = 0.03;
-
-            if (heldBlock && heldBlock.toolType === block.tool) speed *= heldBlock.power;
-            else if (block.reqTool) speed *= 0.25;
-
-            miningProgress += speed / block.hardness;
-            if (Math.random() < 0.3) spawnParticles(wx * TILE_SIZE + 16, wy * TILE_SIZE + 16, block.color, 2);
-
-            if (miningProgress >= 1) {
-                setBlock(wx, wy, 0);
-                spawnParticles(wx * TILE_SIZE + 16, wy * TILE_SIZE + 16, block.color, 12);
-
-                const canDrop = !block.reqTool || (heldBlock && heldBlock.toolType === block.tool);
-                if (canDrop && block.drop) {
-                    if (!block.chance || Math.random() < block.chance) spawnDrop(wx, wy, block.drop);
-                }
-                triggerSandPhysics(wx, wy - 1);
-                miningTarget = null;
-                miningProgress = 0;
-            }
-        } else {
-            miningTarget = null;
-            miningProgress = 0;
-        }
-    }
-
-    // Mob Spawning
-    if (entities.filter(e => e.type === 'zombie' || e.type === 'pig').length < 8 && Math.random() < 0.015) {
-        const spawnX = Math.floor(player.x / TILE_SIZE) + (Math.random() > 0.5 ? 22 : -22);
-        for (let y = 20; y < 80; y++) {
-            if (getBlock(spawnX, y) === 0 && BLOCKS[getBlock(spawnX, y + 1)].solid) {
-                entities.push({
-                    type: isNight ? 'zombie' : 'pig',
-                    x: spawnX * TILE_SIZE,
-                    y: (y - 1) * TILE_SIZE,
-                    w: isNight ? 22 : 28,
-                    h: isNight ? 52 : 24,
-                    vx: 0,
-                    vy: 0,
-                    health: isNight ? 12 : 6,
-                    hurtTimer: 0,
-                    aiTimer: 0
-                });
-                break;
-            }
-        }
-    }
-
-    // Update Entities
-    for (let i = entities.length - 1; i >= 0; i--) {
-        const ent = entities[i];
-
-        if (ent.type === 'drop') {
-            ent.bob += 0.1;
-            if (ent.pickupDelay > 0) ent.pickupDelay--;
-            ent.vx *= 0.9;
-            moveEntity(ent);
-
-            const dist = Math.hypot((ent.x + 8) - (player.x + player.w / 2), (ent.y + 8) - (player.y + player.h / 2));
-            if (dist < 48 && ent.pickupDelay === 0) {
-                ent.x += (player.x + player.w / 2 - ent.x) * 0.2;
-                ent.y += (player.y + player.h / 2 - ent.y) * 0.2;
-                if (dist < 20 && addItem(ent.itemId, 1)) entities.splice(i, 1);
-            }
-        } else if (ent.type === 'falling_block') {
-            moveEntity(ent);
-            if (ent.grounded) {
-                const wx = Math.floor((ent.x + 16) / TILE_SIZE);
-                const wy = Math.floor((ent.y + 16) / TILE_SIZE);
-                setBlock(wx, wy, ent.blockId);
-                entities.splice(i, 1);
-            }
-        } else if (ent.type === 'tnt') {
-            ent.vx *= 0.92;
-            moveEntity(ent);
-            ent.fuse--;
-            if (ent.fuse <= 0) {
-                explode(Math.floor((ent.x + 16) / TILE_SIZE), Math.floor((ent.y + 16) / TILE_SIZE), 4);
-                entities.splice(i, 1);
-            }
-        } else if (ent.type === 'zombie' || ent.type === 'pig') {
-            if (ent.health <= 0) {
-                spawnParticles(ent.x + ent.w / 2, ent.y + ent.h / 2, '#fff', 15);
-                if (ent.type === 'zombie') spawnDrop(Math.floor(ent.x / TILE_SIZE), Math.floor(ent.y / TILE_SIZE), 15);
-                entities.splice(i, 1);
-                continue;
-            }
-            if (ent.hurtTimer > 0) ent.hurtTimer--;
-
-            const distToPlayer = player.x - ent.x;
-            if (Math.abs(distToPlayer) > 1200) { entities.splice(i, 1); continue; }
-
-            if (ent.type === 'zombie') {
-                ent.vx = distToPlayer > 0 ? 1.8 : -1.8;
-                if (Math.abs(distToPlayer) < 26 && Math.abs(player.y - ent.y) < 40 && player.invulnTimer <= 0) {
-                    damagePlayer(2);
-                }
-            } else {
-                ent.aiTimer--;
-                if (ent.aiTimer <= 0) {
-                    ent.aiTimer = 60 + Math.random() * 120;
-                    ent.vx = (Math.random() - 0.5) * 2.5;
-                }
-            }
-
-            const prevX = ent.x;
-            moveEntity(ent);
-            if (Math.abs(ent.x - prevX) < 0.2 && Math.abs(ent.vx) > 0.5 && ent.grounded) ent.vy = -9.5;
-        }
-    }
-
-    // Update Particles
-    for (let i = particles.length - 1; i >= 0; i--) {
-        const p = particles[i];
-        p.x += p.vx;
-        p.y += p.vy;
-        p.vy += 0.25;
-        p.life--;
-        if (p.life <= 0) particles.splice(i, 1);
-    }
-
-    const px = Math.floor(player.x / TILE_SIZE);
-    const py = Math.floor(player.y / TILE_SIZE);
-    const held = player.inventory[player.selectedSlot];
-    document.getElementById('coords').textContent = `X: ${px}, Y: ${WORLD_HEIGHT - py} | Biome: ${getBiome(px)}`;
-    document.getElementById('time-display').textContent = `Time: ${isNight ? 'Night' : 'Day'} | Hand: ${held ? BLOCKS[held.id].name : 'Empty'}`;
-}
-
-function damagePlayer(amt) {
-    player.health = Math.max(0, player.health - amt);
-    player.invulnTimer = 45;
-    player.vy = -6;
-    updateHealthUI();
-    if (player.health <= 0) respawnPlayer();
-}
-
-// --- RENDERING ---
-function getSkyColor() {
-    const cycle = Math.sin((worldTime / 24000) * Math.PI * 2);
-    const dayFactor = Math.max(0, Math.min(1, (cycle + 0.3) * 1.4));
-    const r = Math.floor(15 + dayFactor * 105);
-    const g = Math.floor(20 + dayFactor * 165);
-    const b = Math.floor(45 + dayFactor * 205);
-    return { color: `rgb(${r},${g},${b})`, darkness: 1 - dayFactor };
-}
-
-function render() {
-    const sky = getSkyColor();
-    ctx.fillStyle = sky.color;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    const camX = Math.floor(player.x + player.w / 2 - canvas.width / 2);
-    const camY = Math.floor(player.y + player.h / 2 - canvas.height / 2);
-
-    ctx.save();
-    ctx.translate(-camX, -camY);
-
-    const startCol = Math.floor(camX / TILE_SIZE) - 1;
-    const endCol = startCol + Math.ceil(canvas.width / TILE_SIZE) + 3;
-    const startRow = Math.max(0, Math.floor(camY / TILE_SIZE) - 1);
-    const endRow = Math.min(WORLD_HEIGHT - 1, startRow + Math.ceil(canvas.height / TILE_SIZE) + 3);
-
-    const lightSources = [];
-
-    for (let wx = startCol; wx <= endCol; wx++) {
-        for (let wy = startRow; wy <= endRow; wy++) {
-            const id = getBlock(wx, wy);
-            if (id === 0) continue;
-
-            if (BLOCKS[id].light) lightSources.push({ x: wx * TILE_SIZE + 16, y: wy * TILE_SIZE + 16, r: BLOCKS[id].light });
-
-            const tex = textures[id];
-            if (tex) {
-                if (id === 13) ctx.globalAlpha = 0.72; // Translucent Water
-                ctx.drawImage(tex, wx * TILE_SIZE, wy * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-                ctx.globalAlpha = 1.0;
-            }
-
-            let light = 1 - sky.darkness * 0.78;
-            if (wy > 55) light -= Math.min(0.85, (wy - 55) * 0.04);
-            if (light < 0.95 && !BLOCKS[id].light) {
-                ctx.fillStyle = `rgba(0, 0, 10, ${Math.max(0, 0.92 - light)})`;
-                ctx.fillRect(wx * TILE_SIZE, wy * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-            }
-        }
-    }
-
-    // Dynamic Torch / Glowstone / Jack o Lantern Glow
-    lightSources.forEach(t => {
-        const radius = TILE_SIZE * (t.r * 0.5);
-        const grad = ctx.createRadialGradient(t.x, t.y, 4, t.x, t.y, radius);
-        grad.addColorStop(0, 'rgba(255, 200, 80, 0.45)');
-        grad.addColorStop(1, 'rgba(255, 160, 0, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(t.x - radius, t.y - radius, radius * 2, radius * 2);
+      const pathActive = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      pathActive.setAttribute('d', d);
+      pathActive.setAttribute('class', `wire-active branch-${node.branch}`);
+      pathActive.setAttribute('id', `wire-${pt.parentId || 'core'}-${node.id}`);
+      pathActive.style.opacity = '0';
+      svg.appendChild(pathActive);
     });
 
-    // Authentic 10-Stage Terrain.png Breaking Overlay
-    if (miningTarget && miningProgress > 0) {
-        const mx = miningTarget.wx * TILE_SIZE;
-        const my = miningTarget.wy * TILE_SIZE;
-        const stage = Math.min(9, Math.floor(miningProgress * 10));
-        if (crackTextures[stage]) {
-            ctx.drawImage(crackTextures[stage], mx, my, TILE_SIZE, TILE_SIZE);
-        }
-    }
+    // Create Node Card
+    const el = document.createElement('div');
+    el.className = `node branch-${node.branch}`;
+    el.id = `node-${node.id}`;
+    el.style.left = `${node.x}px`;
+    el.style.top = `${node.y}px`;
+    el.onclick = () => {
+      if (state.selectedId === node.id) {
+        buySelected();
+      } else {
+        selectNode(node.id);
+      }
+    };
 
-    const hovered = getHoveredBlock();
-    if (hovered.inReach && !craftingOpen) {
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.6)';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(hovered.wx * TILE_SIZE, hovered.wy * TILE_SIZE, TILE_SIZE, TILE_SIZE);
-    }
-
-    // Render Entities
-    for (let ent of entities) {
-        if (ent.type === 'drop') {
-            const offsetY = Math.sin(ent.bob) * 3;
-            ctx.drawImage(textures[ent.itemId], ent.x, ent.y + offsetY, 16, 16);
-        } else if (ent.type === 'falling_block') {
-            ctx.drawImage(textures[ent.blockId], ent.x, ent.y, TILE_SIZE, TILE_SIZE);
-        } else if (ent.type === 'tnt') {
-            ctx.drawImage(textures[24], ent.x, ent.y, TILE_SIZE, TILE_SIZE);
-            if (Math.floor(ent.fuse / 8) % 2 === 0) {
-                ctx.fillStyle = 'rgba(255,255,255,0.7)';
-                ctx.fillRect(ent.x, ent.y, TILE_SIZE, TILE_SIZE);
-            }
-        } else if (ent.type === 'zombie') {
-            ctx.fillStyle = ent.hurtTimer > 0 ? '#e74c3c' : '#2ecc71';
-            ctx.fillRect(ent.x + 3, ent.y, 16, 16);
-            ctx.fillStyle = ent.hurtTimer > 0 ? '#e74c3c' : '#3498db';
-            ctx.fillRect(ent.x + 4, ent.y + 16, 14, 20);
-            ctx.fillStyle = '#34495e';
-            ctx.fillRect(ent.x + 5, ent.y + 36, 12, 16);
-        } else if (ent.type === 'pig') {
-            ctx.fillStyle = ent.hurtTimer > 0 ? '#e74c3c' : '#f8a5c2';
-            ctx.fillRect(ent.x, ent.y + 6, 28, 12);
-            ctx.fillRect(ent.x + 18, ent.y, 12, 12);
-            ctx.fillRect(ent.x + 3, ent.y + 18, 5, 6);
-            ctx.fillRect(ent.x + 20, ent.y + 18, 5, 6);
-        }
-    }
-
-    // Render Player (Steve)
-    ctx.save();
-    ctx.translate(player.x + player.w / 2, player.y + player.h / 2);
-    if (player.invulnTimer > 0 && Math.floor(player.invulnTimer / 4) % 2 === 0) ctx.globalAlpha = 0.5;
-    const legSwing = Math.sin(player.walkAnim) * 6;
-    ctx.fillStyle = '#2c3e50';
-    ctx.fillRect(-6 + legSwing, 9, 6, 18);
-    ctx.fillRect(0 - legSwing, 9, 6, 18);
-    ctx.fillStyle = '#00a8ff';
-    ctx.fillRect(-7, -11, 14, 20);
-    ctx.fillStyle = '#e0ac69';
-    ctx.fillRect(-8, -27, 16, 16);
-    ctx.fillStyle = '#4a2e16';
-    ctx.fillRect(-8, -27, 16, 5);
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(player.facing === 1 ? 2 : -6, -21, 4, 2);
-
-    ctx.save();
-    ctx.translate(0, -8);
-    ctx.rotate((player.facing * -0.3) + (player.swingAnim * player.facing * 1.4));
-    ctx.fillStyle = '#e0ac69';
-    ctx.fillRect(-3, 0, 6, 16);
-    const held = player.inventory[player.selectedSlot];
-    if (held && textures[held.id]) {
-        ctx.drawImage(textures[held.id], player.facing === 1 ? 0 : -16, 10, 16, 16);
-    }
-    ctx.restore();
-    ctx.restore();
-
-    for (let p of particles) {
-        ctx.fillStyle = p.color;
-        ctx.fillRect(p.x, p.y, p.size, p.size);
-    }
-
-    ctx.restore();
+    el.innerHTML = `
+      <div class="node-header">
+        <span class="node-title">${node.name}</span>
+        <span class="node-lvl" id="lvl-${node.id}">0</span>
+      </div>
+      <div class="node-icon" id="icon-${node.id}">${ICONS[node.icon]}</div>
+      <div class="node-footer">
+        <span class="node-tag">${node.tag}</span>
+        <span class="node-cost" id="cost-${node.id}">--</span>
+      </div>
+    `;
+    container.appendChild(el);
+  });
 }
 
-function loop() {
-    update();
-    render();
-    requestAnimationFrame(loop);
+function renderTree() {
+  TECH_NODES.forEach(node => {
+    const el = document.getElementById(`node-${node.id}`);
+    const lvl = state.levels[node.id] || 0;
+    const avail = isNodeAvailable(node);
+    const afford = avail && canAfford(node);
+    const maxed = lvl >= node.maxLvl;
+
+    el.classList.toggle('locked', !avail && lvl === 0);
+    el.classList.toggle('available', avail && lvl === 0);
+    el.classList.toggle('unlocked', lvl > 0);
+    el.classList.toggle('affordable', afford && !maxed);
+    el.classList.toggle('maxed', maxed);
+    el.classList.toggle('selected', state.selectedId === node.id);
+
+    // Colorize icon by branch when active
+    const iconEl = document.getElementById(`icon-${node.id}`);
+    if (lvl > 0) {
+      const colors = { systems: '#00e5ff', industry: '#ffb300', combat: '#ff2a55', quantum: '#00ff88' };
+      iconEl.style.color = colors[node.branch];
+      iconEl.style.filter = `drop-shadow(0 0 6px ${colors[node.branch]})`;
+    } else {
+      iconEl.style.color = '#8aa4bf';
+      iconEl.style.filter = 'none';
+    }
+
+    document.getElementById(`lvl-${node.id}`).textContent = `L${lvl}`;
+    document.getElementById(`cost-${node.id}`).textContent = maxed 
+      ? 'MAX' 
+      : `${formatNum(getCost(node))} ${getCurrencyLabel(node.costType)}`;
+
+    // Illuminate circuit wires
+    const sources = node.req.length === 0 ? ['core'] : node.req;
+    sources.forEach(srcId => {
+      const wire = document.getElementById(`wire-${srcId}-${node.id}`);
+      if (wire) {
+        wire.style.opacity = (lvl > 0 || avail) ? (lvl > 0 ? '1' : '0.35') : '0';
+      }
+    });
+  });
 }
 
-loop();
+function updateInspector() {
+  const node = TECH_NODES.find(n => n.id === state.selectedId);
+  if (!node) return;
+
+  const lvl = state.levels[node.id] || 0;
+  const avail = isNodeAvailable(node);
+  const maxed = lvl >= node.maxLvl;
+  const cost = getCost(node);
+
+  document.getElementById('insp-name').textContent = node.name;
+  document.getElementById('insp-lvl').textContent = `LV. ${lvl}/${node.maxLvl}`;
+  document.getElementById('insp-branch').textContent = `DIVISION // ${node.branch.toUpperCase()}`;
+  document.getElementById('insp-desc').textContent = node.desc;
+  document.getElementById('insp-cur').textContent = lvl === 0 ? 'OFFLINE' : node.effectText(lvl);
+  document.getElementById('insp-next').textContent = maxed ? 'MAXIMUM OUTPUT' : node.effectText(lvl + 1);
+  document.getElementById('insp-cost').textContent = maxed 
+    ? 'COMPLETED' 
+    : `${formatNum(cost)} ${getCurrencyLabel(node.costType)}`;
+
+  const btn = document.getElementById('upgrade-btn');
+  if (maxed) {
+    btn.disabled = true;
+    btn.textContent = 'SYSTEM MAXIMIZED';
+  } else if (!avail) {
+    btn.disabled = true;
+    btn.textContent = 'PREREQUISITE LOCKED';
+  } else if (!canAfford(node)) {
+    btn.disabled = true;
+    btn.textContent = `INSUFFICIENT ${getCurrencyLabel(node.costType)}`;
+  } else {
+    btn.disabled = false;
+    btn.textContent = lvl === 0 ? 'UNLOCK NODE' : 'UPGRADE SYSTEM';
+  }
+}
+
+function updateHUD() {
+  const { globalMult, dataMult, creditMult, clickBonus } = getMultipliers();
+
+  // Calculate live per-second rates
+  const sim = { data: 0, credits: 0, quantum: 0 };
+  TECH_NODES.forEach(n => {
+    const lvl = state.levels[n.id] || 0;
+    if (lvl > 0 && n.onTick) n.onTick(lvl, 1, sim);
+  });
+
+  const dataRate = sim.data * dataMult * globalMult;
+  const creditRate = sim.credits * creditMult * globalMult;
+  const quantumRate = sim.quantum * globalMult;
+
+  document.getElementById('res-data').textContent = formatNum(state.data);
+  document.getElementById('rate-data').textContent = `+${dataRate.toFixed(1)} / sec`;
+
+  document.getElementById('res-credits').textContent = formatNum(state.credits);
+  document.getElementById('rate-credits').textContent = `+${creditRate.toFixed(1)} / sec`;
+
+  document.getElementById('res-quantum').textContent = state.quantum.toFixed(2);
+  document.getElementById('rate-quantum').textContent = `+${quantumRate.toFixed(2)} / sec`;
+
+  document.getElementById('click-val').textContent = formatNum(clickBonus * globalMult);
+
+  renderTree();
+  updateInspector();
+}
+
+// --- SAVE / LOAD ---
+function saveGame() {
+  localStorage.setItem('universal_tech_tree_save', JSON.stringify(state));
+}
+
+function loadGame() {
+  const raw = localStorage.getItem('universal_tech_tree_save');
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw);
+      state = { ...state, ...parsed };
+    } catch (e) {}
+  }
+}
+
+function hardReset() {
+  if (!confirm('Purge all research data and reset the tech tree?')) return;
+  localStorage.removeItem('universal_tech_tree_save');
+  state = { data: 15, credits: 0, quantum: 0, levels: {}, selectedId: 'uplink' };
+  TECH_NODES.forEach(n => state.levels[n.id] = 0);
+  updateTierBadges();
+  updateHUD();
+}
+
+// --- MAIN LOOP ---
+let lastTime = performance.now();
+function gameLoop(now) {
+  const dt = (now - lastTime) / 1000;
+  lastTime = now;
+
+  const { globalMult, dataMult, creditMult } = getMultipliers();
+  const tickDelta = { data: 0, credits: 0, quantum: 0 };
+
+  TECH_NODES.forEach(n => {
+    const lvl = state.levels[n.id] || 0;
+    if (lvl > 0 && n.onTick) {
+      n.onTick(lvl, dt, tickDelta);
+    }
+  });
+
+  state.data += tickDelta.data * dataMult * globalMult;
+  state.credits += tickDelta.credits * creditMult * globalMult;
+  state.quantum += tickDelta.quantum * globalMult;
+
+  updateHUD();
+  requestAnimationFrame(gameLoop);
+}
+
+// --- INIT ---
+loadGame();
+buildTreeDOM();
+updateTierBadges();
+centerCamera();
+updateHUD();
+setInterval(saveGame, 10000);
+requestAnimationFrame(gameLoop);
 </script>
 </body>
 </html>
