@@ -6,14 +6,16 @@
 <title>AETHER // Universal Tech Tree</title>
 <style>
   :root {
-    --bg-deep: #07090e;
-    --bg-panel: rgba(13, 18, 28, 0.88);
-    --border-subtle: rgba(94, 234, 212, 0.18);
-    --border-bright: rgba(94, 234, 212, 0.65);
+    --bg-deep: #06080d;
+    --bg-panel: rgba(12, 17, 27, 0.90);
+    --border-subtle: rgba(94, 234, 212, 0.16);
+    --border-bright: rgba(94, 234, 212, 0.6);
     --accent-cyan: #2dd4bf;
     --accent-blue: #38bdf8;
-    --accent-gold: #fbbf24;
+    --accent-amber: #fbbf24;
     --accent-purple: #c084fc;
+    --accent-emerald: #34d399;
+    --accent-rose: #fb7185;
     --text-main: #e2e8f0;
     --text-muted: #64748b;
   }
@@ -34,7 +36,6 @@
     height: 100vh;
   }
 
-  /* Background subtle starfield/grid canvas */
   #bg-canvas {
     position: fixed;
     inset: 0;
@@ -42,7 +43,7 @@
     pointer-events: none;
   }
 
-  /* Interactive Viewport */
+  /* Viewport & World */
   #viewport {
     position: fixed;
     inset: 0;
@@ -67,8 +68,8 @@
     position: absolute;
     top: 0;
     left: 0;
-    width: 4000px;
-    height: 3000px;
+    width: 5600px;
+    height: 4400px;
     pointer-events: none;
     overflow: visible;
   }
@@ -89,87 +90,124 @@
   .edge-line.unlocked {
     stroke: var(--accent-cyan);
     stroke-width: 3;
-    filter: drop-shadow(0 0 6px rgba(45, 212, 191, 0.55));
+    filter: drop-shadow(0 0 6px rgba(45, 212, 191, 0.5));
+  }
+
+  .edge-line.branch-matter.unlocked {
+    stroke: var(--accent-amber);
+    filter: drop-shadow(0 0 6px rgba(251, 191, 36, 0.5));
+  }
+
+  .edge-line.branch-insight.unlocked {
+    stroke: var(--accent-purple);
+    filter: drop-shadow(0 0 6px rgba(192, 132, 252, 0.5));
+  }
+
+  .edge-line.branch-overclock.unlocked {
+    stroke: var(--accent-rose);
+    filter: drop-shadow(0 0 6px rgba(251, 113, 133, 0.5));
   }
 
   @keyframes dashFlow {
-    to {
-      stroke-dashoffset: -240;
-    }
+    to { stroke-dashoffset: -240; }
+  }
+
+  /* Zone Watermarks */
+  .zone-label {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: 8px;
+    text-transform: uppercase;
+    opacity: 0.065;
+    pointer-events: none;
+    white-space: nowrap;
   }
 
   /* Tech Nodes */
   .tech-node {
     position: absolute;
-    width: 196px;
-    padding: 12px 14px;
+    width: 206px;
+    padding: 11px 13px;
     border-radius: 10px;
-    background: rgba(15, 23, 42, 0.92);
+    background: rgba(15, 23, 42, 0.93);
     border: 1.5px solid #1e293b;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
     transform: translate(-50%, -50%);
-    transition: transform 0.15s ease, border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.3s ease;
+    transition: transform 0.14s ease, border-color 0.25s ease, box-shadow 0.25s ease, opacity 0.3s ease;
     cursor: pointer;
     backdrop-filter: blur(8px);
   }
 
   .tech-node.locked {
-    opacity: 0.42;
-    filter: grayscale(0.85);
+    opacity: 0.35;
+    filter: grayscale(0.9);
   }
 
   .tech-node.available {
     opacity: 1;
-    border-color: rgba(56, 189, 248, 0.45);
+    border-color: rgba(148, 163, 184, 0.45);
   }
 
   .tech-node.affordable {
     border-color: var(--accent-blue);
-    box-shadow: 0 0 18px rgba(56, 189, 248, 0.32);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
   }
 
   .tech-node.unlocked {
     opacity: 1;
     border-color: var(--accent-cyan);
-    background: linear-gradient(145deg, rgba(17, 34, 48, 0.96), rgba(10, 20, 32, 0.96));
-    box-shadow: 0 0 22px rgba(45, 212, 191, 0.25);
+    background: linear-gradient(145deg, rgba(16, 33, 47, 0.96), rgba(10, 19, 31, 0.96));
+    box-shadow: 0 0 20px rgba(45, 212, 191, 0.22);
+  }
+
+  .tech-node.branch-matter.unlocked {
+    border-color: var(--accent-amber);
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.22);
+  }
+
+  .tech-node.branch-insight.unlocked {
+    border-color: var(--accent-purple);
+    box-shadow: 0 0 20px rgba(192, 132, 252, 0.22);
+  }
+
+  .tech-node.branch-overclock.unlocked {
+    border-color: var(--accent-rose);
+    box-shadow: 0 0 20px rgba(251, 113, 133, 0.22);
   }
 
   .tech-node.maxed {
-    border-color: var(--accent-gold);
-    box-shadow: 0 0 24px rgba(251, 191, 36, 0.28);
+    border-color: #fde047;
+    box-shadow: 0 0 26px rgba(253, 224, 71, 0.32);
   }
 
   .tech-node:hover {
-    transform: translate(-50%, -52%) scale(1.04);
-    z-index: 10;
+    transform: translate(-50%, -52%) scale(1.045);
+    z-index: 15;
   }
 
   .node-header {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 6px;
+    margin-bottom: 5px;
   }
 
   .node-era {
     font-size: 9px;
     font-weight: 700;
-    letter-spacing: 1.2px;
+    letter-spacing: 1.1px;
     text-transform: uppercase;
     color: var(--accent-blue);
   }
 
-  .tech-node.unlocked .node-era {
-    color: var(--accent-cyan);
-  }
-
-  .tech-node.maxed .node-era {
-    color: var(--accent-gold);
-  }
+  .branch-matter .node-era { color: var(--accent-amber); }
+  .branch-insight .node-era { color: var(--accent-purple); }
+  .branch-overclock .node-era { color: var(--accent-rose); }
 
   .node-level {
-    font-size: 11px;
+    font-size: 10px;
     font-weight: 700;
     padding: 1px 6px;
     border-radius: 4px;
@@ -181,39 +219,35 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 13.5px;
+    font-size: 13px;
     font-weight: 600;
     color: #f8fafc;
     margin-bottom: 4px;
   }
 
   .node-icon {
-    width: 24px;
-    height: 24px;
+    width: 22px;
+    height: 22px;
     border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(56, 189, 248, 0.14);
-    font-size: 13px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 12px;
     flex-shrink: 0;
   }
 
-  .tech-node.unlocked .node-icon {
-    background: rgba(45, 212, 191, 0.18);
-  }
-
   .node-desc {
-    font-size: 11px;
+    font-size: 10.5px;
     color: #94a3b8;
     line-height: 1.35;
-    margin-bottom: 8px;
+    margin-bottom: 7px;
   }
 
   .node-cost {
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 600;
-    padding-top: 6px;
+    padding-top: 5px;
     border-top: 1px solid rgba(255, 255, 255, 0.06);
     display: flex;
     justify-content: space-between;
@@ -221,24 +255,20 @@
     color: var(--text-muted);
   }
 
-  .tech-node.affordable .node-cost {
-    color: #7dd3fc;
-  }
+  .tech-node.affordable .node-cost { color: #7dd3fc; }
+  .tech-node.maxed .node-cost { color: #fde047; }
 
-  .tech-node.maxed .node-cost {
-    color: var(--accent-gold);
-  }
-
-  /* Top HUD Bar */
+  /* TOP HUD */
   #hud-top {
     position: fixed;
-    top: 16px;
-    left: 16px;
-    right: 16px;
-    z-index: 20;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 25;
     display: flex;
     justify-content: space-between;
-    align-items: center;
+    align-items: flex-start;
+    gap: 12px;
     pointer-events: none;
   }
 
@@ -247,87 +277,249 @@
     background: var(--bg-panel);
     border: 1px solid var(--border-subtle);
     border-radius: 12px;
-    padding: 10px 18px;
+    padding: 9px 15px;
     backdrop-filter: blur(12px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
     display: flex;
     align-items: center;
-    gap: 20px;
+    gap: 16px;
+  }
+
+  .res-grid {
+    display: flex;
+    align-items: center;
+    gap: 16px;
   }
 
   .resource-block {
     display: flex;
     flex-direction: column;
+    min-width: 82px;
   }
 
   .res-label {
-    font-size: 10px;
+    font-size: 9px;
     text-transform: uppercase;
-    letter-spacing: 1.4px;
-    color: var(--text-muted);
+    letter-spacing: 1.3px;
     font-weight: 700;
   }
 
   .res-value {
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     color: #f8fafc;
   }
 
   .res-rate {
-    font-size: 11px;
-    color: var(--accent-cyan);
+    font-size: 10.5px;
     font-variant-numeric: tabular-nums;
+  }
+
+  .divider-v {
+    width: 1px;
+    height: 30px;
+    background: rgba(255, 255, 255, 0.08);
   }
 
   .btn {
     background: rgba(45, 212, 191, 0.14);
     border: 1px solid var(--border-bright);
     color: #f0fdfa;
-    padding: 9px 15px;
+    padding: 8px 13px;
     border-radius: 8px;
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.15s ease;
-    letter-spacing: 0.4px;
+    white-space: nowrap;
   }
 
   .btn:hover {
     background: rgba(45, 212, 191, 0.28);
-    box-shadow: 0 0 15px rgba(45, 212, 191, 0.35);
+    box-shadow: 0 0 14px rgba(45, 212, 191, 0.35);
   }
 
-  .btn:active {
-    transform: scale(0.96);
-  }
+  .btn:active { transform: scale(0.96); }
 
-  .btn-prestige {
+  .btn-amber {
+    background: rgba(251, 191, 36, 0.14);
+    border-color: rgba(251, 191, 36, 0.55);
+    color: #fef3c7;
+  }
+  .btn-amber:hover { background: rgba(251, 191, 36, 0.26); }
+
+  .btn-purple {
     background: rgba(192, 132, 252, 0.15);
-    border-color: rgba(192, 132, 252, 0.65);
+    border-color: rgba(192, 132, 252, 0.6);
     color: #f3e8ff;
+  }
+  .btn-purple:hover { background: rgba(192, 132, 252, 0.28); }
+
+  .btn-rose {
+    background: rgba(251, 113, 133, 0.15);
+    border-color: rgba(251, 113, 133, 0.6);
+    color: #ffe4e6;
+  }
+
+  /* SIDE DRAWER FOR GOALS, REACTOR & MILESTONES */
+  #side-panel {
+    position: fixed;
+    top: 84px;
+    right: 14px;
+    width: 310px;
+    max-height: calc(100vh - 150px);
+    z-index: 22;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 0.25s ease;
+  }
+
+  #side-panel.collapsed {
+    transform: translateX(330px);
+  }
+
+  .panel-tabs {
+    display: flex;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(6, 9, 16, 0.6);
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 9px 6px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .tab-btn.active {
+    color: var(--accent-cyan);
+    border-bottom-color: var(--accent-cyan);
+    background: rgba(45, 212, 191, 0.06);
+  }
+
+  .panel-body {
+    padding: 12px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  /* Goal / Directive Cards */
+  .goal-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 8px;
+    padding: 9px 11px;
+  }
+
+  .goal-card.done {
+    border-color: rgba(52, 211, 153, 0.45);
+    background: rgba(52, 211, 153, 0.07);
+  }
+
+  .goal-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .goal-desc {
+    font-size: 10.5px;
+    color: #94a3b8;
+    margin-bottom: 6px;
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 5px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent-cyan);
+    transition: width 0.2s ease;
+  }
+
+  .goal-reward {
+    margin-top: 5px;
+    font-size: 10px;
+    color: var(--accent-amber);
+    font-weight: 600;
+  }
+
+  /* Overclock / Reactor Controls */
+  .reactor-box {
+    background: rgba(251, 113, 133, 0.06);
+    border: 1px solid rgba(251, 113, 133, 0.25);
+    border-radius: 8px;
+    padding: 10px;
+  }
+
+  .heat-meter {
+    width: 100%;
+    height: 8px;
+    background: #1e293b;
+    border-radius: 99px;
+    overflow: hidden;
+    margin: 7px 0;
+  }
+
+  .heat-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #38bdf8, #fbbf24, #fb7185);
+    transition: width 0.1s linear;
+  }
+
+  /* Anomaly Floating Orb */
+  #anomaly-orb {
+    position: fixed;
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 0%, #c084fc 45%, rgba(192, 132, 252, 0) 75%);
+    box-shadow: 0 0 25px #c084fc, 0 0 45px #38bdf8;
+    z-index: 30;
+    cursor: pointer;
     display: none;
-  }
-
-  .btn-prestige.visible {
-    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    justify-content: center;
+    font-size: 18px;
+    animation: pulseOrb 1.6s infinite ease-in-out;
   }
 
-  .btn-prestige:hover {
-    background: rgba(192, 132, 252, 0.3);
-    box-shadow: 0 0 18px rgba(192, 132, 252, 0.45);
+  @keyframes pulseOrb {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.18); }
   }
 
-  /* Bottom Controls */
+  /* Bottom HUD */
   #hud-bottom {
     position: fixed;
-    bottom: 16px;
-    left: 16px;
-    right: 16px;
-    z-index: 20;
+    bottom: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 25;
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
@@ -339,10 +531,21 @@
     background: var(--bg-panel);
     border: 1px solid var(--border-subtle);
     border-radius: 10px;
-    padding: 8px 14px;
+    padding: 7px 13px;
     font-size: 11px;
     color: #94a3b8;
     backdrop-filter: blur(10px);
+    display: flex;
+    gap: 14px;
+    align-items: center;
+  }
+
+  .legend-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    margin-right: 4px;
   }
 
   .zoom-controls {
@@ -352,13 +555,15 @@
   }
 
   .zoom-btn {
-    width: 34px;
     height: 34px;
+    min-width: 34px;
+    padding: 0 10px;
     border-radius: 8px;
     background: var(--bg-panel);
     border: 1px solid var(--border-subtle);
     color: var(--text-main);
-    font-size: 16px;
+    font-size: 13px;
+    font-weight: 600;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -371,21 +576,21 @@
     color: var(--accent-cyan);
   }
 
-  /* Floating Click Text */
+  /* Floating Text */
   .float-text {
     position: fixed;
     pointer-events: none;
     font-size: 13px;
     font-weight: 700;
     color: var(--accent-cyan);
-    text-shadow: 0 0 8px rgba(45, 212, 191, 0.6);
+    text-shadow: 0 0 8px rgba(45, 212, 191, 0.65);
     z-index: 50;
-    animation: floatUp 0.85s ease-out forwards;
+    animation: floatUp 0.9s ease-out forwards;
   }
 
   @keyframes floatUp {
     0% { opacity: 1; transform: translateY(0) scale(1); }
-    100% { opacity: 0; transform: translateY(-38px) scale(1.1); }
+    100% { opacity: 0; transform: translateY(-42px) scale(1.08); }
   }
 </style>
 </head>
@@ -393,29 +598,65 @@
 
 <canvas id="bg-canvas"></canvas>
 
+<!-- Anomaly Event Orb -->
+<div id="anomaly-orb" title="Stabilize Quantum Anomaly!">✦</div>
+
+<!-- Top Resource & Action Bar -->
 <div id="hud-top">
   <div class="hud-card">
-    <div class="resource-block">
-      <span class="res-label">Data Flux</span>
-      <span class="res-value" id="res-data">0</span>
-      <span class="res-rate" id="res-rate">+0.0 / sec</span>
+    <div class="res-grid">
+      <div class="resource-block">
+        <span class="res-label" style="color: var(--accent-cyan);">Data Flux</span>
+        <span class="res-value" id="res-flux">0</span>
+        <span class="res-rate" id="rate-flux" style="color: var(--accent-cyan);">+0.0/s</span>
+      </div>
+
+      <div class="divider-v" id="div-matter" style="display:none;"></div>
+      <div class="resource-block" id="block-matter" style="display:none;">
+        <span class="res-label" style="color: var(--accent-amber);">Alloy Mass</span>
+        <span class="res-value" id="res-matter">0</span>
+        <span class="res-rate" id="rate-matter" style="color: var(--accent-amber);">+0.0/s</span>
+      </div>
+
+      <div class="divider-v" id="div-insight" style="display:none;"></div>
+      <div class="resource-block" id="block-insight" style="display:none;">
+        <span class="res-label" style="color: var(--accent-purple);">Insight</span>
+        <span class="res-value" id="res-insight">0</span>
+        <span class="res-rate" id="rate-insight" style="color: var(--accent-purple);">+0.0/s</span>
+      </div>
+
+      <div class="divider-v" id="div-cores" style="display:none;"></div>
+      <div class="resource-block" id="block-cores" style="display:none;">
+        <span class="res-label" style="color: #fde047;">Singularity Cores</span>
+        <span class="res-value" id="res-cores" style="color: #fef08a;">0</span>
+        <span class="res-rate" id="mult-cores" style="color: #fde047;">1.00x All</span>
+      </div>
     </div>
-    <div style="width: 1px; height: 32px; background: rgba(255,255,255,0.08);"></div>
-    <div class="resource-block" id="ascension-block" style="display:none;">
-      <span class="res-label" style="color: var(--accent-purple);">Singularity Cores</span>
-      <span class="res-value" id="res-cores" style="color: #e9d5ff;">0</span>
-      <span class="res-rate" id="res-mult" style="color: var(--accent-purple);">1.00x Global</span>
-    </div>
+
+    <div class="divider-v"></div>
     <button class="btn" id="btn-pulse">⚡ Synthesize (+<span id="click-val">1</span>)</button>
+    <button class="btn btn-amber" id="btn-smelt" style="display:none;">⚙ Forge Alloy (-<span id="smelt-cost">250</span> Flux)</button>
   </div>
 
   <div class="hud-card">
-    <button class="btn btn-prestige" id="btn-prestige">✦ Collapse Universe (+<span id="prestige-gain">0</span> Cores)</button>
-    <button class="btn" id="btn-center" style="background: rgba(255,255,255,0.05); border-color: rgba(255,255,255,0.15);">Center Tree</button>
-    <button class="btn" id="btn-reset" style="background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.4); color: #fca5a5;">Wipe</button>
+    <button class="btn btn-purple" id="btn-prestige" style="display:none;">✦ Collapse (+<span id="prestige-gain">0</span> Cores)</button>
+    <button class="btn" id="btn-toggle-panel" style="background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.18);">Directives & Systems</button>
+    <button class="btn" id="btn-center" style="background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.18);">Center</button>
+    <button class="btn btn-rose" id="btn-reset">Wipe</button>
   </div>
 </div>
 
+<!-- Right Side Drawer: Goals, Reactor Overclock & Synthesis -->
+<div id="side-panel">
+  <div class="panel-tabs">
+    <button class="tab-btn active" data-tab="goals">Directives</button>
+    <button class="tab-btn" data-tab="systems">Reactor</button>
+    <button class="tab-btn" data-tab="stats">Telemetry</button>
+  </div>
+  <div class="panel-body" id="panel-content"></div>
+</div>
+
+<!-- Interactive Tree Canvas -->
 <div id="viewport">
   <div id="world">
     <svg id="edges-svg"></svg>
@@ -423,11 +664,17 @@
   </div>
 </div>
 
+<!-- Bottom Legend & Zoom -->
 <div id="hud-bottom">
   <div class="controls-hint">
-    <strong>Drag</strong> to pan &nbsp;•&nbsp; <strong>Scroll</strong> to zoom &nbsp;•&nbsp; <strong>Click</strong> glowing nodes to research
+    <span><i class="legend-dot" style="background:var(--accent-cyan)"></i>Core & Compute</span>
+    <span><i class="legend-dot" style="background:var(--accent-amber)"></i>Matter & Industry</span>
+    <span><i class="legend-dot" style="background:var(--accent-purple)"></i>Quantum & Insight</span>
+    <span><i class="legend-dot" style="background:var(--accent-rose)"></i>Reactor & Synergy</span>
+    <span>• <strong>Click</strong> Anomalies for bursts</span>
   </div>
   <div class="zoom-controls">
+    <button class="zoom-btn" id="zoom-home">Origin</button>
     <button class="zoom-btn" id="zoom-in">+</button>
     <button class="zoom-btn" id="zoom-out">−</button>
   </div>
@@ -435,231 +682,317 @@
 
 <script>
 (() => {
-  // --- TECH TREE DEFINITION ---
+  // =========================================================================
+  // 1. TECH TREE DEFINITION (28 Interconnected Nodes Across 4 Specializations)
+  // =========================================================================
+  const ZONES = [
+    { text: 'CORE GENESIS', x: 2600, y: 2150 },
+    { text: 'MATTER FOUNDRY', x: 1550, y: 1550 },
+    { text: 'COMPUTE NEXUS', x: 2600, y: 1450 },
+    { text: 'QUANTUM OBSERVATORY', x: 3650, y: 1550 },
+    { text: 'THERMAL REACTOR', x: 2600, y: 2750 },
+    { text: 'COSMIC CONVERGENCE', x: 2600, y: 750 }
+  ];
+
   const TECH_NODES = [
-    // ERA I: ORIGIN
+    // --- ORIGIN CORE ---
     {
-      id: 'spark',
-      era: 'Era I • Origin',
-      icon: '✦',
+      id: 'spark', branch: 'core', era: 'Origin', icon: '✦',
       name: 'First Spark',
-      desc: 'Initiate baseline algorithmic entropy.',
-      x: 1600, y: 1400,
-      baseCost: 0,
-      costScale: 1,
-      maxLevel: 1,
-      requires: [],
-      effect: (lvl) => ({ flatRate: lvl * 1 })
+      desc: 'Ignite baseline entropy (+1.5 Flux/s).',
+      x: 2600, y: 2100, cost: { flux: 0 }, scale: 1, max: 1, req: [],
+      fx: (l) => ({ fluxRate: l * 1.5 })
     },
     {
-      id: 'abacus',
-      era: 'Era I • Origin',
-      icon: '⧖',
+      id: 'abacus', branch: 'core', era: 'Origin', icon: '⧖',
       name: 'Logic Counters',
-      desc: '+2.5 Base Flux/s per rank.',
-      x: 1380, y: 1230,
-      baseCost: 10,
-      costScale: 1.45,
-      maxLevel: 15,
-      requires: ['spark'],
-      effect: (lvl) => ({ flatRate: lvl * 2.5 })
+      desc: '+3.5 Base Flux/s per rank.',
+      x: 2360, y: 1920, cost: { flux: 10 }, scale: 1.45, max: 15, req: ['spark'],
+      fx: (l) => ({ fluxRate: l * 3.5 })
     },
     {
-      id: 'manual_overclock',
-      era: 'Era I • Origin',
-      icon: '⚡',
+      id: 'impulse', branch: 'core', era: 'Origin', icon: '⚡',
       name: 'Manual Impulse',
-      desc: '+3 Synthesize yield & +15% click scaling.',
-      x: 1820, y: 1230,
-      baseCost: 12,
-      costScale: 1.5,
-      maxLevel: 12,
-      requires: ['spark'],
-      effect: (lvl) => ({ clickFlat: lvl * 3, clickMult: 1 + lvl * 0.15 })
+      desc: '+4 Synthesize yield & +20% click power.',
+      x: 2840, y: 1920, cost: { flux: 12 }, scale: 1.48, max: 15, req: ['spark'],
+      fx: (l) => ({ clickFlat: l * 4, clickMult: 1 + l * 0.2 })
     },
 
-    // ERA II: MECHANIZATION
+    // --- SOUTH BRANCH: THERMAL REACTOR & OVERCLOCK ---
     {
-      id: 'clockwork',
-      era: 'Era II • Mechanism',
-      icon: '⚙',
-      name: 'Differential Gears',
-      desc: 'Multiplies all Flux output by 1.22x per rank.',
-      x: 1180, y: 1040,
-      baseCost: 85,
-      costScale: 1.75,
-      maxLevel: 10,
-      requires: ['abacus'],
-      effect: (lvl) => ({ globalMult: Math.pow(1.22, lvl) })
+      id: 'heatsink', branch: 'overclock', era: 'Thermal', icon: '♨',
+      name: 'Thermal Reactor',
+      desc: 'Unlocks Reactor Overclocking & +25% max heat capacity.',
+      x: 2600, y: 2360, cost: { flux: 45 }, scale: 1.8, max: 8, req: ['spark'],
+      fx: (l) => ({ unlockReactor: l > 0, heatCapBonus: l * 25 })
     },
     {
-      id: 'conduit',
-      era: 'Era II • Mechanism',
-      icon: '☍',
-      name: 'Copper Conduits',
-      desc: '+18 Base Flux/s per rank.',
-      x: 1600, y: 1040,
-      baseCost: 110,
-      costScale: 1.52,
-      maxLevel: 15,
-      requires: ['abacus', 'manual_overclock'],
-      effect: (lvl) => ({ flatRate: lvl * 18 })
+      id: 'cryo_loop', branch: 'overclock', era: 'Thermal', icon: '❄',
+      name: 'Cryo Coolants',
+      desc: 'Cools Reactor +35% faster & boosts all output +12%/rank.',
+      x: 2350, y: 2560, cost: { flux: 280 }, scale: 1.75, max: 10, req: ['heatsink'],
+      fx: (l) => ({ coolRateMult: 1 + l * 0.35, globalMult: Math.pow(1.12, l) })
     },
     {
-      id: 'capacitor',
-      era: 'Era II • Mechanism',
-      icon: '🔋',
-      name: 'Leyden Capacitor',
-      desc: 'Manual clicks also grant 2% of Flux/s per rank.',
-      x: 2020, y: 1040,
-      baseCost: 140,
-      costScale: 1.65,
-      maxLevel: 10,
-      requires: ['manual_overclock'],
-      effect: (lvl) => ({ clickRatePct: lvl * 0.02 })
+      id: 'plasma_vent', branch: 'overclock', era: 'Thermal', icon: '🔥',
+      name: 'Plasma Venting',
+      desc: 'Overclock multiplier increases by +0.45x per rank.',
+      x: 2850, y: 2560, cost: { flux: 420, matter: 15 }, scale: 1.85, max: 8, req: ['heatsink'],
+      fx: (l) => ({ overclockBonus: l * 0.45 })
+    },
+    {
+      id: 'zero_point_tap', branch: 'overclock', era: 'Thermal', icon: '☢',
+      name: 'Zero-Point Tap',
+      desc: 'High Reactor heat passively generates Insight.',
+      x: 2600, y: 2770, cost: { flux: 4500, matter: 120, insight: 25 }, scale: 2.1, max: 6, req: ['cryo_loop', 'plasma_vent'],
+      fx: (l) => ({ thermalInsight: l * 0.6 })
     },
 
-    // ERA III: SILICON & COMPUTE
+    // --- WEST BRANCH: MATTER FOUNDRY (Secondary Resource: Alloy Mass) ---
     {
-      id: 'transistor',
-      era: 'Era III • Silicon',
-      icon: '▣',
-      name: 'Logic Gates',
-      desc: '+140 Base Flux/s per rank.',
-      x: 1020, y: 820,
-      baseCost: 950,
-      costScale: 1.58,
-      maxLevel: 15,
-      requires: ['clockwork'],
-      effect: (lvl) => ({ flatRate: lvl * 140 })
+      id: 'smeltery', branch: 'matter', era: 'Foundry I', icon: '⚒',
+      name: 'Matter Condenser',
+      desc: 'Unlocks Alloy Mass forging & +0.4 Alloy/s per rank.',
+      x: 2020, y: 1780, cost: { flux: 90 }, scale: 1.65, max: 12, req: ['abacus'],
+      fx: (l) => ({ unlockMatter: l > 0, matterRate: l * 0.4 })
     },
     {
-      id: 'parallelism',
-      era: 'Era III • Silicon',
-      icon: '❖',
+      id: 'extractor', branch: 'matter', era: 'Foundry I', icon: '⚙',
+      name: 'Kinetic Drill',
+      desc: '+1.8 Alloy/s & +25 Flux/s per rank.',
+      x: 1700, y: 1620, cost: { flux: 320, matter: 12 }, scale: 1.6, max: 15, req: ['smeltery'],
+      fx: (l) => ({ matterRate: l * 1.8, fluxRate: l * 25 })
+    },
+    {
+      id: 'alloy_frame', branch: 'matter', era: 'Foundry II', icon: '🛡',
+      name: 'Titanium Chassis',
+      desc: 'Each Alloy Mass stored boosts Flux output by +0.25%/rank.',
+      x: 1400, y: 1420, cost: { flux: 1400, matter: 65 }, scale: 1.85, max: 10, req: ['extractor'],
+      fx: (l, s) => ({ globalMult: 1 + (Math.log10(s.matter + 1) * 0.18 * l) })
+    },
+    {
+      id: 'nano_forge', branch: 'matter', era: 'Foundry II', icon: '⬢',
+      name: 'Nanite Assembler',
+      desc: '+12 Alloy/s & cuts all Forge costs by 12%/rank.',
+      x: 1760, y: 1320, cost: { flux: 3800, matter: 180 }, scale: 1.9, max: 8, req: ['extractor'],
+      fx: (l) => ({ matterRate: l * 12, forgeDiscount: Math.pow(0.88, l) })
+    },
+    {
+      id: 'orbital_ring', branch: 'matter', era: 'Foundry III', icon: '🪐',
+      name: 'Orbital Shipyard',
+      desc: '+95 Alloy/s & 1.4x Global Multiplier per rank.',
+      x: 1560, y: 1060, cost: { flux: 28000, matter: 1100, insight: 80 }, scale: 2.0, max: 8, req: ['alloy_frame', 'nano_forge'],
+      fx: (l) => ({ matterRate: l * 95, globalMult: Math.pow(1.4, l) })
+    },
+
+    // --- CENTER BRANCH: COMPUTE NEXUS ---
+    {
+      id: 'conduit', branch: 'core', era: 'Compute I', icon: '☍',
+      name: 'Superconductors',
+      desc: '+22 Base Flux/s per rank.',
+      x: 2600, y: 1700, cost: { flux: 120 }, scale: 1.5, max: 15, req: ['abacus', 'impulse'],
+      fx: (l) => ({ fluxRate: l * 22 })
+    },
+    {
+      id: 'parallel', branch: 'core', era: 'Compute II', icon: '❖',
       name: 'Parallel Threads',
-      desc: '1.35x Global Flux multiplier per rank.',
-      x: 1400, y: 820,
-      baseCost: 1400,
-      costScale: 1.85,
-      maxLevel: 10,
-      requires: ['clockwork', 'conduit'],
-      effect: (lvl) => ({ globalMult: Math.pow(1.35, lvl) })
+      desc: '1.32x Flux & Alloy production per rank.',
+      x: 2380, y: 1460, cost: { flux: 850, matter: 25 }, scale: 1.75, max: 10, req: ['conduit', 'smeltery'],
+      fx: (l) => ({ fluxMult: Math.pow(1.32, l), matterMult: Math.pow(1.32, l) })
     },
     {
-      id: 'neural_net',
-      era: 'Era III • Silicon',
-      icon: '◈',
-      name: 'Recursive Heuristics',
-      desc: 'Boosts total Flux by +4% per total tree level.',
-      x: 1800, y: 820,
-      baseCost: 2200,
-      costScale: 2.1,
-      maxLevel: 8,
-      requires: ['conduit', 'capacitor'],
-      effect: (lvl, totalLevels) => ({ globalMult: 1 + (lvl * 0.04 * totalLevels) })
-    },
-    {
-      id: 'auto_pulse',
-      era: 'Era III • Silicon',
-      icon: '⟳',
+      id: 'autodaemon', branch: 'core', era: 'Compute II', icon: '⟳',
       name: 'Autoclick Daemon',
-      desc: 'Triggers 2 automatic Synthesize pulses/sec per rank.',
-      x: 2180, y: 820,
-      baseCost: 1800,
-      costScale: 1.9,
-      maxLevel: 8,
-      requires: ['capacitor'],
-      effect: (lvl) => ({ autoClicks: lvl * 2 })
+      desc: 'Triggers +2 automatic Synthesize pulses/s per rank.',
+      x: 2820, y: 1460, cost: { flux: 900 }, scale: 1.85, max: 10, req: ['conduit', 'impulse'],
+      fx: (l) => ({ autoClicks: l * 2 })
+    },
+    {
+      id: 'neural_mesh', branch: 'core', era: 'Compute III', icon: '◈',
+      name: 'Neural Mesh',
+      desc: '+3.5% Global output per total researched node rank.',
+      x: 2600, y: 1200, cost: { flux: 6200, matter: 210, insight: 40 }, scale: 2.05, max: 10, req: ['parallel', 'autodaemon'],
+      fx: (l, s) => ({ globalMult: 1 + (l * 0.035 * s.totalLevels) })
     },
 
-    // ERA IV: QUANTUM & SUBSPACE
+    // --- EAST BRANCH: QUANTUM OBSERVATORY (Third Resource: Insight) ---
     {
-      id: 'qubit',
-      era: 'Era IV • Quantum',
-      icon: '⚛',
-      name: 'Superposition Core',
-      desc: '+1,800 Base Flux/s & 1.25x Global per rank.',
-      x: 1180, y: 580,
-      baseCost: 24000,
-      costScale: 1.75,
-      maxLevel: 12,
-      requires: ['transistor', 'parallelism'],
-      effect: (lvl) => ({ flatRate: lvl * 1800, globalMult: Math.pow(1.25, lvl) })
+      id: 'prism', branch: 'insight', era: 'Quantum I', icon: '△',
+      name: 'Prism Interferometer',
+      desc: 'Unlocks Insight generation (+0.25 Insight/s) & Anomaly Radar.',
+      x: 3180, y: 1780, cost: { flux: 160 }, scale: 1.7, max: 12, req: ['impulse'],
+      fx: (l) => ({ unlockInsight: l > 0, insightRate: l * 0.25 })
     },
     {
-      id: 'entanglement',
-      era: 'Era IV • Quantum',
-      icon: '∞',
-      name: 'Non-Local Bus',
-      desc: '1.6x Global Flux multiplier per rank.',
-      x: 1600, y: 580,
-      baseCost: 45000,
-      costScale: 2.05,
-      maxLevel: 10,
-      requires: ['parallelism', 'neural_net'],
-      effect: (lvl) => ({ globalMult: Math.pow(1.6, lvl) })
+      id: 'q_sensor', branch: 'insight', era: 'Quantum I', icon: '◉',
+      name: 'Subspace Array',
+      desc: '+1.1 Insight/s & Anomalies spawn 25% more often.',
+      x: 3500, y: 1620, cost: { flux: 550, insight: 12 }, scale: 1.65, max: 12, req: ['prism'],
+      fx: (l) => ({ insightRate: l * 1.1, anomalyFreq: 1 + l * 0.25 })
     },
     {
-      id: 'chrono_fold',
-      era: 'Era IV • Quantum',
-      icon: '⌛',
-      name: 'Temporal Loop',
-      desc: 'Accelerates tick speed by +18% per rank.',
-      x: 2020, y: 580,
-      baseCost: 38000,
-      costScale: 1.95,
-      maxLevel: 8,
-      requires: ['neural_net', 'auto_pulse'],
-      effect: (lvl) => ({ speedMult: 1 + lvl * 0.18 })
+      id: 'harmonic_lens', branch: 'insight', era: 'Quantum II', icon: '✦',
+      name: 'Harmonic Lens',
+      desc: 'Anomaly rewards give 2x resources & +15% Insight/rank.',
+      x: 3820, y: 1420, cost: { flux: 2400, insight: 55 }, scale: 1.9, max: 8, req: ['q_sensor'],
+      fx: (l) => ({ anomalyRewardMult: Math.pow(1.65, l), insightMult: Math.pow(1.15, l) })
+    },
+    {
+      id: 'entangle_bus', branch: 'insight', era: 'Quantum II', icon: '∞',
+      name: 'Entanglement Bus',
+      desc: '+6.5 Insight/s & Synthesize grants 3% of Flux/s per rank.',
+      x: 3440, y: 1320, cost: { flux: 4800, matter: 140, insight: 95 }, scale: 1.85, max: 10, req: ['q_sensor', 'autodaemon'],
+      fx: (l) => ({ insightRate: l * 6.5, clickRatePct: l * 0.03 })
+    },
+    {
+      id: 'chronos', branch: 'insight', era: 'Quantum III', icon: '⌛',
+      name: 'Chronos Engine',
+      desc: 'Accelerates simulation tick speed by +18% per rank.',
+      x: 3640, y: 1060, cost: { flux: 34000, insight: 420 }, scale: 2.1, max: 8, req: ['harmonic_lens', 'entangle_bus'],
+      fx: (l) => ({ tickSpeed: 1 + l * 0.18 })
     },
 
-    // ERA V: COSMIC SINGULARITY
+    // --- NORTH CONVERGENCE: COSMIC ASCENSION ---
     {
-      id: 'dyson',
-      era: 'Era V • Cosmic',
-      icon: '☀',
-      name: 'Dyson Lattice',
-      desc: '+35,000 Base Flux/s & 1.5x Global per rank.',
-      x: 1380, y: 340,
-      baseCost: 650000,
-      costScale: 1.9,
-      maxLevel: 10,
-      requires: ['qubit', 'entanglement'],
-      effect: (lvl) => ({ flatRate: lvl * 35000, globalMult: Math.pow(1.5, lvl) })
+      id: 'dyson_swarm', branch: 'matter', era: 'Cosmic I', icon: '☀',
+      name: 'Dyson Swarm',
+      desc: '+6,500 Flux/s, +450 Alloy/s & 1.5x All per rank.',
+      x: 2150, y: 920, cost: { flux: 95000, matter: 3500, insight: 500 }, scale: 2.0, max: 8, req: ['orbital_ring', 'neural_mesh'],
+      fx: (l) => ({ fluxRate: l * 6500, matterRate: l * 450, globalMult: Math.pow(1.5, l) })
     },
     {
-      id: 'omega_point',
-      era: 'Era V • Cosmic',
-      icon: '✺',
+      id: 'akashic_core', branch: 'insight', era: 'Cosmic I', icon: '👁',
+      name: 'Akashic Archive',
+      desc: '+45 Insight/s & multiplies all resources by 1.6x per rank.',
+      x: 3050, y: 920, cost: { flux: 110000, matter: 2800, insight: 900 }, scale: 2.05, max: 8, req: ['neural_mesh', 'chronos'],
+      fx: (l) => ({ insightRate: l * 45, globalMult: Math.pow(1.6, l) })
+    },
+    {
+      id: 'omega_singularity', branch: 'core', era: 'Ascension', icon: '✺',
       name: 'Omega Singularity',
-      desc: 'Unlocks Universe Collapse & 2.2x Global per rank.',
-      x: 1820, y: 340,
-      baseCost: 1200000,
-      costScale: 2.4,
-      maxLevel: 6,
-      requires: ['entanglement', 'chrono_fold'],
-      effect: (lvl) => ({ globalMult: Math.pow(2.2, lvl), unlocksPrestige: lvl > 0 })
+      desc: 'Unlocks Universe Collapse (Prestige) & 2.25x All per rank.',
+      x: 2600, y: 680, cost: { flux: 500000, matter: 12000, insight: 3000 }, scale: 2.5, max: 6, req: ['dyson_swarm', 'akashic_core'],
+      fx: (l) => ({ unlockPrestige: l > 0, globalMult: Math.pow(2.25, l) })
     }
   ];
 
-  // --- GAME STATE ---
+  // =========================================================================
+  // 2. DIRECTIVES / GOALS SYSTEM (Progressive Milestones with Permanent Buffs)
+  // =========================================================================
+  const DIRECTIVES = [
+    {
+      id: 'g_spark',
+      title: 'Ignite the Grid',
+      desc: 'Research First Spark and reach 50 Data Flux.',
+      check: (s) => (s.levels.spark || 0) >= 1 && s.flux >= 50,
+      progress: (s) => Math.min(1, s.flux / 50),
+      rewardText: 'Reward: +25% Flux Production',
+      reward: { fluxMult: 1.25 }
+    },
+    {
+      id: 'g_metallurgy',
+      title: 'Industrial Awakening',
+      desc: 'Accumulate 50 Alloy Mass.',
+      check: (s) => s.matter >= 50,
+      progress: (s) => Math.min(1, s.matter / 50),
+      rewardText: 'Reward: +30% Alloy Production',
+      reward: { matterMult: 1.30 }
+    },
+    {
+      id: 'g_insight',
+      title: 'Quantum Epiphany',
+      desc: 'Accumulate 30 Insight.',
+      check: (s) => s.insight >= 30,
+      progress: (s) => Math.min(1, s.insight / 30),
+      rewardText: 'Reward: +30% Insight Production',
+      reward: { insightMult: 1.30 }
+    },
+    {
+      id: 'g_anomaly',
+      title: 'Anomaly Hunter',
+      desc: 'Stabilize 3 Quantum Anomalies.',
+      check: (s) => s.anomaliesClicked >= 3,
+      progress: (s) => Math.min(1, s.anomaliesClicked / 3),
+      rewardText: 'Reward: +40% Anomaly Rewards',
+      reward: { anomalyMult: 1.40 }
+    },
+    {
+      id: 'g_overclock',
+      title: 'Redline Protocol',
+      desc: 'Activate Reactor Overclock at least once.',
+      check: (s) => s.overclockCount >= 1,
+      progress: (s) => Math.min(1, s.overclockCount / 1),
+      rewardText: 'Reward: +20% Global Production',
+      reward: { globalMult: 1.20 }
+    },
+    {
+      id: 'g_architect',
+      title: 'Grand Architect',
+      desc: 'Reach 60 total researched tech levels.',
+      check: (s, stats) => stats.totalLevels >= 60,
+      progress: (s, stats) => Math.min(1, stats.totalLevels / 60),
+      rewardText: 'Reward: +50% Global Production',
+      reward: { globalMult: 1.50 }
+    },
+    {
+      id: 'g_singularity',
+      title: 'Beyond the Horizon',
+      desc: 'Unlock Omega Singularity.',
+      check: (s) => (s.levels.omega_singularity || 0) >= 1,
+      progress: (s) => (s.levels.omega_singularity || 0) >= 1 ? 1 : 0,
+      rewardText: 'Reward: 2.0x All Resources',
+      reward: { globalMult: 2.0 }
+    }
+  ];
+
+  // =========================================================================
+  // 3. STATE & PERSISTENCE
+  // =========================================================================
   const DEFAULT_STATE = {
-    data: 0,
+    flux: 0,
+    matter: 0,
+    insight: 0,
     cores: 0,
-    levels: {}
+    levels: {},
+    completedGoals: {},
+    heat: 0,
+    overheated: false,
+    overclockActive: false,
+    anomaliesClicked: 0,
+    overclockCount: 0,
+    totalClicks: 0
   };
 
   let state = loadState();
+  let activeTab = 'goals';
   const nodeMap = Object.fromEntries(TECH_NODES.map(n => [n.id, n]));
   const nodeElements = {};
   const edgeElements = [];
 
-  // --- CAMERA / PAN & ZOOM ---
+  function saveState() {
+    try {
+      localStorage.setItem('aether_tree_v2', JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem('aether_tree_v2');
+      if (raw) {
+        const p = JSON.parse(raw);
+        return { ...JSON.parse(JSON.stringify(DEFAULT_STATE)), ...p };
+      }
+    } catch (_) {}
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+
+  // =========================================================================
+  // 4. CAMERA & VIEWPORT NAVIGATION
+  // =========================================================================
   let cam = {
-    x: window.innerWidth / 2 - 1600 * 0.85,
-    y: window.innerHeight / 2 - 1250 * 0.85,
-    scale: 0.85
+    x: window.innerWidth / 2 - 2600 * 0.72,
+    y: window.innerHeight / 2 - 1950 * 0.72,
+    scale: 0.72
   };
   let isDragging = false;
   let dragStart = { x: 0, y: 0 };
@@ -671,11 +1004,16 @@
     world.style.transform = `translate(${cam.x}px, ${cam.y}px) scale(${cam.scale})`;
   }
 
-  function centerTree() {
-    cam.scale = Math.min(window.innerWidth / 1500, window.innerHeight / 1200, 0.92);
-    cam.scale = Math.max(0.45, cam.scale);
-    cam.x = window.innerWidth / 2 - 1600 * cam.scale;
-    cam.y = window.innerHeight / 2 - 900 * cam.scale;
+  function centerTree(focusOrigin = false) {
+    if (focusOrigin) {
+      cam.scale = 0.85;
+      cam.x = window.innerWidth / 2 - 2600 * cam.scale;
+      cam.y = window.innerHeight / 2 - 2050 * cam.scale;
+    } else {
+      cam.scale = Math.max(0.38, Math.min(0.75, window.innerWidth / 2600));
+      cam.x = window.innerWidth / 2 - 2600 * cam.scale;
+      cam.y = window.innerHeight / 2 - 1650 * cam.scale;
+    }
     updateCamera();
   }
 
@@ -693,18 +1031,15 @@
     updateCamera();
   });
 
-  window.addEventListener('mouseup', () => {
-    isDragging = false;
-  });
+  window.addEventListener('mouseup', () => { isDragging = false; });
 
   viewport.addEventListener('wheel', (e) => {
     e.preventDefault();
-    const zoomFactor = e.deltaY < 0 ? 1.1 : 0.9;
-    zoomAt(e.clientX, e.clientY, zoomFactor);
+    zoomAt(e.clientX, e.clientY, e.deltaY < 0 ? 1.1 : 0.9);
   }, { passive: false });
 
   function zoomAt(cx, cy, factor) {
-    const newScale = Math.min(1.65, Math.max(0.35, cam.scale * factor));
+    const newScale = Math.min(1.5, Math.max(0.28, cam.scale * factor));
     const ratio = newScale / cam.scale;
     cam.x = cx - (cx - cam.x) * ratio;
     cam.y = cy - (cy - cam.y) * ratio;
@@ -714,12 +1049,16 @@
 
   document.getElementById('zoom-in').onclick = () => zoomAt(window.innerWidth / 2, window.innerHeight / 2, 1.18);
   document.getElementById('zoom-out').onclick = () => zoomAt(window.innerWidth / 2, window.innerHeight / 2, 0.84);
-  document.getElementById('btn-center').onclick = centerTree;
+  document.getElementById('btn-center').onclick = () => centerTree(false);
+  document.getElementById('zoom-home').onclick = () => centerTree(true);
 
-  // --- FORMATTING ---
+  // =========================================================================
+  // 5. SIMULATION MATH & STATS ENGINE
+  // =========================================================================
   function fmt(num) {
+    if (!isFinite(num)) return 'MAX';
     if (num < 1000) return num % 1 === 0 ? num.toString() : num.toFixed(1);
-    const units = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc'];
+    const units = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc'];
     let u = -1;
     let n = num;
     while (n >= 1000 && u < units.length - 1) {
@@ -729,94 +1068,165 @@
     return n.toFixed(2) + units[u];
   }
 
-  // --- MECHANICS & STATS ---
-  function getNodeLevel(id) {
-    return state.levels[id] || 0;
+  function getLevel(id) { return state.levels[id] || 0; }
+
+  function isUnlocked(node) {
+    return node.req.length === 0 || node.req.every(r => getLevel(r) > 0);
   }
 
   function getNodeCost(node) {
-    const lvl = getNodeLevel(node.id);
-    if (lvl >= node.maxLevel) return Infinity;
-    if (lvl === 0 && node.baseCost === 0) return 0;
-    return Math.floor(node.baseCost * Math.pow(node.costScale, lvl));
+    const lvl = getLevel(node.id);
+    if (lvl >= node.max) return null;
+    const out = {};
+    for (const [res, base] of Object.entries(node.cost)) {
+      out[res] = base === 0 ? 0 : Math.floor(base * Math.pow(node.scale, lvl));
+    }
+    return out;
   }
 
-  function isNodeUnlocked(node) {
-    if (node.requires.length === 0) return true;
-    return node.requires.every(reqId => getNodeLevel(reqId) > 0);
+  function canAfford(costObj) {
+    if (!costObj) return false;
+    return Object.entries(costObj).every(([res, amt]) => (state[res] || 0) >= amt);
   }
 
   function computeStats() {
-    let flatRate = 0;
-    let globalMult = 1 + state.cores * 0.5; // +50% per Singularity Core
-    let clickFlat = 1;
-    let clickMult = 1;
-    let clickRatePct = 0;
-    let autoClicks = 0;
-    let speedMult = 1;
-    let unlocksPrestige = false;
-
     const totalLevels = Object.values(state.levels).reduce((a, b) => a + b, 0);
+    const ctx = {
+      matter: state.matter,
+      insight: state.insight,
+      totalLevels
+    };
 
-    for (const node of TECH_NODES) {
-      const lvl = getNodeLevel(node.id);
-      if (lvl <= 0) continue;
-      const eff = node.effect(lvl, totalLevels);
-      if (eff.flatRate) flatRate += eff.flatRate;
-      if (eff.globalMult) globalMult *= eff.globalMult;
-      if (eff.clickFlat) clickFlat += eff.clickFlat;
-      if (eff.clickMult) clickMult *= eff.clickMult;
-      if (eff.clickRatePct) clickRatePct += eff.clickRatePct;
-      if (eff.autoClicks) autoClicks += eff.autoClicks;
-      if (eff.speedMult) speedMult *= eff.speedMult;
-      if (eff.unlocksPrestige) unlocksPrestige = true;
+    let fluxRate = 0, matterRate = 0, insightRate = 0;
+    let fluxMult = 1, matterMult = 1, insightMult = 1;
+    let globalMult = 1 + state.cores * 0.65;
+    let clickFlat = 1, clickMult = 1, clickRatePct = 0;
+    let autoClicks = 0, tickSpeed = 1;
+    let unlockMatter = false, unlockInsight = false, unlockReactor = false, unlockPrestige = false;
+    let forgeDiscount = 1;
+    let heatCapBonus = 0, coolRateMult = 1, overclockBonus = 0, thermalInsight = 0;
+    let anomalyFreq = 1, anomalyRewardMult = 1;
+
+    // Apply Directive Rewards
+    for (const d of DIRECTIVES) {
+      if (state.completedGoals[d.id]) {
+        if (d.reward.fluxMult) fluxMult *= d.reward.fluxMult;
+        if (d.reward.matterMult) matterMult *= d.reward.matterMult;
+        if (d.reward.insightMult) insightMult *= d.reward.insightMult;
+        if (d.reward.globalMult) globalMult *= d.reward.globalMult;
+        if (d.reward.anomalyMult) anomalyRewardMult *= d.reward.anomalyMult;
+      }
     }
 
-    const ratePerSec = flatRate * globalMult * speedMult;
-    const clickPower = (clickFlat * clickMult * (1 + state.cores * 0.25)) + (ratePerSec * clickRatePct);
-    const prestigeGain = state.data >= 1000000 ? Math.floor(Math.pow(state.data / 500000, 0.55)) : 0;
+    // Apply Tech Nodes
+    for (const node of TECH_NODES) {
+      const lvl = getLevel(node.id);
+      if (lvl <= 0) continue;
+      const e = node.fx(lvl, ctx);
+      if (e.fluxRate) fluxRate += e.fluxRate;
+      if (e.matterRate) matterRate += e.matterRate;
+      if (e.insightRate) insightRate += e.insightRate;
+      if (e.fluxMult) fluxMult *= e.fluxMult;
+      if (e.matterMult) matterMult *= e.matterMult;
+      if (e.insightMult) insightMult *= e.insightMult;
+      if (e.globalMult) globalMult *= e.globalMult;
+      if (e.clickFlat) clickFlat += e.clickFlat;
+      if (e.clickMult) clickMult *= e.clickMult;
+      if (e.clickRatePct) clickRatePct += e.clickRatePct;
+      if (e.autoClicks) autoClicks += e.autoClicks;
+      if (e.tickSpeed) tickSpeed *= e.tickSpeed;
+      if (e.unlockMatter) unlockMatter = true;
+      if (e.unlockInsight) unlockInsight = true;
+      if (e.unlockReactor) unlockReactor = true;
+      if (e.unlockPrestige) unlockPrestige = true;
+      if (e.forgeDiscount) forgeDiscount *= e.forgeDiscount;
+      if (e.heatCapBonus) heatCapBonus += e.heatCapBonus;
+      if (e.coolRateMult) coolRateMult *= e.coolRateMult;
+      if (e.overclockBonus) overclockBonus += e.overclockBonus;
+      if (e.thermalInsight) thermalInsight += e.thermalInsight;
+      if (e.anomalyFreq) anomalyFreq *= e.anomalyFreq;
+      if (e.anomalyRewardMult) anomalyRewardMult *= e.anomalyRewardMult;
+    }
+
+    const maxHeat = 100 + heatCapBonus;
+    const reactorMult = (state.overclockActive && !state.overheated) ? (2.25 + overclockBonus) : 1;
+
+    const finalFluxRate = fluxRate * fluxMult * globalMult * tickSpeed * reactorMult;
+    const finalMatterRate = matterRate * matterMult * globalMult * tickSpeed * reactorMult;
+    const heatRatio = Math.min(1, state.heat / maxHeat);
+    const finalInsightRate = (insightRate + thermalInsight * heatRatio * 5) * insightMult * globalMult * tickSpeed;
+
+    const clickPower = (clickFlat * clickMult * (1 + state.cores * 0.3)) + (finalFluxRate * clickRatePct);
+    const smeltFluxCost = Math.max(25, Math.floor(250 * forgeDiscount));
+    const smeltGain = Math.max(1, Math.floor(5 * matterMult * (1 + state.cores * 0.25)));
+
+    const totalWealth = state.flux + state.matter * 40 + state.insight * 150;
+    const prestigeGain = totalWealth >= 500000 ? Math.floor(Math.pow(totalWealth / 350000, 0.55)) : 0;
 
     return {
-      ratePerSec,
+      totalLevels,
+      finalFluxRate,
+      finalMatterRate,
+      finalInsightRate,
+      globalMult,
       clickPower,
       autoClicks,
-      globalMult,
-      unlocksPrestige,
+      unlockMatter,
+      unlockInsight,
+      unlockReactor,
+      unlockPrestige,
+      smeltFluxCost,
+      smeltGain,
+      maxHeat,
+      coolRateMult,
+      reactorMult,
+      anomalyFreq,
+      anomalyRewardMult,
       prestigeGain
     };
   }
 
-  // --- BUILD DOM TREE ---
+  // =========================================================================
+  // 6. DOM TREE CONSTRUCTION
+  // =========================================================================
   function buildTreeDOM() {
     const svg = document.getElementById('edges-svg');
     const nodesLayer = document.getElementById('nodes-layer');
 
-    // Create SVG curved paths
+    ZONES.forEach(z => {
+      const lbl = document.createElement('div');
+      lbl.className = 'zone-label';
+      lbl.style.left = z.x + 'px';
+      lbl.style.top = z.y + 'px';
+      lbl.textContent = z.text;
+      nodesLayer.appendChild(lbl);
+    });
+
     TECH_NODES.forEach(node => {
-      node.requires.forEach(reqId => {
+      node.req.forEach(reqId => {
         const parent = nodeMap[reqId];
         if (!parent) return;
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        const midX = (parent.x + node.x) / 2;
         const midY = (parent.y + node.y) / 2;
-        const d = `M ${parent.x} ${parent.y} C ${parent.x} ${midY}, ${node.x} ${midY}, ${node.x} ${node.y}`;
+        const d = `M ${parent.x} ${parent.y} Q ${parent.x} ${midY}, ${midX} ${midY} T ${node.x} ${node.y}`;
         path.setAttribute('d', d);
-        path.classList.add('edge-line');
+        path.classList.add('edge-line', `branch-${node.branch}`);
         svg.appendChild(path);
         edgeElements.push({ path, from: reqId, to: node.id });
       });
     });
 
-    // Create Node Cards
     TECH_NODES.forEach(node => {
       const el = document.createElement('div');
-      el.className = 'tech-node';
+      el.className = `tech-node branch-${node.branch}`;
       el.style.left = node.x + 'px';
       el.style.top = node.y + 'px';
 
       el.innerHTML = `
         <div class="node-header">
           <span class="node-era">${node.era}</span>
-          <span class="node-level" data-lvl>0/${node.maxLevel}</span>
+          <span class="node-level" data-lvl>0/${node.max}</span>
         </div>
         <div class="node-title">
           <div class="node-icon">${node.icon}</div>
@@ -839,69 +1249,259 @@
     });
   }
 
-  function buyNode(id, clientX, clientY) {
-    const node = nodeMap[id];
-    if (!isNodeUnlocked(node)) return;
-    const lvl = getNodeLevel(id);
-    if (lvl >= node.maxLevel) return;
-    const cost = getNodeCost(node);
-    if (state.data < cost) return;
-
-    state.data -= cost;
-    state.levels[id] = lvl + 1;
-    spawnFloatText(clientX, clientY, `▲ ${node.name} Lv.${lvl + 1}`);
-    saveState();
-    renderUI();
+  function formatCostString(costObj) {
+    if (!costObj) return 'MAX';
+    const labels = { flux: 'Flux', matter: 'Alloy', insight: 'Insight' };
+    const entries = Object.entries(costObj);
+    if (entries.length === 1 && entries[0][1] === 0) return 'FREE';
+    return entries.map(([k, v]) => `${fmt(v)} ${labels[k]}`).join(' • ');
   }
 
-  function spawnFloatText(x, y, text) {
+  function buyNode(id, cx, cy) {
+    const node = nodeMap[id];
+    if (!isUnlocked(node)) return;
+    const lvl = getLevel(id);
+    if (lvl >= node.max) return;
+    const cost = getNodeCost(node);
+    if (!canAfford(cost)) return;
+
+    for (const [res, amt] of Object.entries(cost)) {
+      state[res] -= amt;
+    }
+    state.levels[id] = lvl + 1;
+    spawnFloatText(cx, cy, `▲ ${node.name} Lv.${lvl + 1}`, '#38bdf8');
+    saveState();
+    renderAll();
+  }
+
+  function spawnFloatText(x, y, text, color = '#2dd4bf') {
     const el = document.createElement('div');
     el.className = 'float-text';
     el.textContent = text;
-    el.style.left = (x - 20) + 'px';
-    el.style.top = (y - 15) + 'px';
+    el.style.color = color;
+    el.style.left = (x - 24) + 'px';
+    el.style.top = (y - 16) + 'px';
     document.body.appendChild(el);
-    setTimeout(() => el.remove(), 850);
+    setTimeout(() => el.remove(), 900);
   }
 
-  // --- RENDER LOOP ---
-  function renderUI() {
+  // =========================================================================
+  // 7. QUANTUM ANOMALIES (Random Interactive Events)
+  // =========================================================================
+  const orb = document.getElementById('anomaly-orb');
+  let orbTimer = 18;
+  let orbActive = false;
+  let orbLife = 0;
+
+  function spawnAnomaly() {
+    orbActive = true;
+    orbLife = 12;
+    const pad = 140;
+    const rx = pad + Math.random() * (window.innerWidth - pad * 2 - 280);
+    const ry = pad + Math.random() * (window.innerHeight - pad * 2);
+    orb.style.left = rx + 'px';
+    orb.style.top = ry + 'px';
+    orb.style.display = 'flex';
+  }
+
+  orb.addEventListener('click', (e) => {
+    if (!orbActive) return;
+    orbActive = false;
+    orb.style.display = 'none';
+    state.anomaliesClicked++;
+
+    const stats = computeStats();
+    const mult = stats.anomalyRewardMult;
+    const fluxBonus = Math.max(25, (stats.finalFluxRate * 18 + 35) * mult);
+    state.flux += fluxBonus;
+
+    let msg = `+${fmt(fluxBonus)} Flux`;
+    if (stats.unlockMatter) {
+      const mBonus = Math.max(5, (stats.finalMatterRate * 15 + 8) * mult);
+      state.matter += mBonus;
+      msg += ` | +${fmt(mBonus)} Alloy`;
+    }
+    if (stats.unlockInsight) {
+      const iBonus = Math.max(4, (stats.finalInsightRate * 20 + 6) * mult);
+      state.insight += iBonus;
+      msg += ` | +${fmt(iBonus)} Insight`;
+    }
+
+    spawnFloatText(e.clientX, e.clientY, `✦ ANOMALY: ${msg}`, '#e879f9');
+    saveState();
+    renderAll();
+  });
+
+  // =========================================================================
+  // 8. SIDE PANEL RENDERING (Directives, Reactor, Telemetry)
+  // =========================================================================
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeTab = btn.dataset.tab;
+      renderSidePanel();
+    });
+  });
+
+  document.getElementById('btn-toggle-panel').addEventListener('click', () => {
+    document.getElementById('side-panel').classList.toggle('collapsed');
+  });
+
+  function renderSidePanel() {
+    const container = document.getElementById('panel-content');
     const stats = computeStats();
 
-    document.getElementById('res-data').textContent = fmt(Math.floor(state.data));
-    document.getElementById('res-rate').textContent = `+${fmt(stats.ratePerSec)} / sec`;
+    if (activeTab === 'goals') {
+      container.innerHTML = DIRECTIVES.map(d => {
+        const done = !!state.completedGoals[d.id];
+        const pct = done ? 100 : Math.floor(d.progress(state, stats) * 100);
+        return `
+          <div class="goal-card ${done ? 'done' : ''}">
+            <div class="goal-top">
+              <span>${done ? '✓ ' : ''}${d.title}</span>
+              <span style="color:${done ? 'var(--accent-emerald)' : '#94a3b8'}">${pct}%</span>
+            </div>
+            <div class="goal-desc">${d.desc}</div>
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div class="goal-reward">${d.rewardText}</div>
+          </div>
+        `;
+      }).join('');
+    } else if (activeTab === 'systems') {
+      if (!stats.unlockReactor) {
+        container.innerHTML = `
+          <div class="goal-card">
+            <div class="goal-top"><span>Reactor Offline</span></div>
+            <div class="goal-desc">Research <strong>Thermal Reactor</strong> (South Branch) to unlock active Overclocking and Heat Synergy.</div>
+          </div>
+        `;
+        return;
+      }
+
+      const heatPct = Math.min(100, (state.heat / stats.maxHeat) * 100);
+      const statusText = state.overheated
+        ? '<span style="color:var(--accent-rose)">OVERHEATED — COOLING DOWN</span>'
+        : state.overclockActive
+          ? `<span style="color:var(--accent-amber)">ACTIVE (${stats.reactorMult.toFixed(2)}x OUTPUT)</span>`
+          : '<span style="color:#94a3b8">STANDBY</span>';
+
+      container.innerHTML = `
+        <div class="reactor-box">
+          <div class="goal-top">
+            <span>Thermal Overclock</span>
+            ${statusText}
+          </div>
+          <div class="goal-desc">Multiplies Flux & Alloy production by <strong>${(2.25 + (stats.reactorMult > 1 ? stats.reactorMult - 2.25 : 0)).toFixed(2)}x</strong> while active, building core heat.</div>
+          <div class="heat-meter"><div class="heat-fill" style="width:${heatPct}%"></div></div>
+          <div style="display:flex; justify-content:space-between; font-size:10.5px; color:#cbd5e1; margin-bottom:8px;">
+            <span>Core Temp: ${Math.floor(state.heat)} / ${stats.maxHeat}°K</span>
+            <span>${Math.floor(heatPct)}%</span>
+          </div>
+          <button class="btn btn-rose" id="btn-overclock-toggle" style="width:100%;" ${state.overheated ? 'disabled' : ''}>
+            ${state.overheated ? 'Venting Plasma...' : (state.overclockActive ? 'Disengage Overclock' : 'Engage Overclock')}
+          </button>
+        </div>
+      `;
+
+      const toggleBtn = document.getElementById('btn-overclock-toggle');
+      if (toggleBtn) {
+        toggleBtn.onclick = () => {
+          if (state.overheated) return;
+          state.overclockActive = !state.overclockActive;
+          if (state.overclockActive) state.overclockCount++;
+          renderSidePanel();
+        };
+      }
+    } else if (activeTab === 'stats') {
+      const doneGoals = Object.keys(state.completedGoals).length;
+      container.innerHTML = `
+        <div class="goal-card">
+          <div class="goal-top"><span>Global Multiplier</span><span style="color:var(--accent-cyan)">${stats.globalMult.toFixed(2)}x</span></div>
+          <div class="goal-top"><span>Tech Nodes Unlocked</span><span>${stats.totalLevels}</span></div>
+          <div class="goal-top"><span>Directives Completed</span><span>${doneGoals} / ${DIRECTIVES.length}</span></div>
+          <div class="goal-top"><span>Anomalies Stabilized</span><span>${state.anomaliesClicked}</span></div>
+          <div class="goal-top"><span>Manual Pulses</span><span>${state.totalClicks}</span></div>
+          <div class="goal-top"><span>Singularity Cores</span><span style="color:#fde047">${state.cores}</span></div>
+        </div>
+      `;
+    }
+  }
+
+  // =========================================================================
+  // 9. MAIN UI UPDATE & BUTTON HANDLERS
+  // =========================================================================
+  function renderAll() {
+    const stats = computeStats();
+
+    // Check Directive Completion
+    let goalChanged = false;
+    for (const d of DIRECTIVES) {
+      if (!state.completedGoals[d.id] && d.check(state, stats)) {
+        state.completedGoals[d.id] = true;
+        goalChanged = true;
+        spawnFloatText(window.innerWidth / 2, 110, `★ DIRECTIVE COMPLETE: ${d.title}`, '#34d399');
+      }
+    }
+
+    // Top HUD Resources
+    document.getElementById('res-flux').textContent = fmt(Math.floor(state.flux));
+    document.getElementById('rate-flux').textContent = `+${fmt(stats.finalFluxRate)}/s`;
     document.getElementById('click-val').textContent = fmt(stats.clickPower);
 
-    if (state.cores > 0 || stats.unlocksPrestige) {
-      document.getElementById('ascension-block').style.display = 'flex';
+    // Matter Visibility
+    const showMatter = stats.unlockMatter || state.matter > 0;
+    document.getElementById('div-matter').style.display = showMatter ? 'block' : 'none';
+    document.getElementById('block-matter').style.display = showMatter ? 'flex' : 'none';
+    document.getElementById('btn-smelt').style.display = showMatter ? 'inline-block' : 'none';
+    if (showMatter) {
+      document.getElementById('res-matter').textContent = fmt(Math.floor(state.matter));
+      document.getElementById('rate-matter').textContent = `+${fmt(stats.finalMatterRate)}/s`;
+      document.getElementById('smelt-cost').textContent = fmt(stats.smeltFluxCost);
+    }
+
+    // Insight Visibility
+    const showInsight = stats.unlockInsight || state.insight > 0;
+    document.getElementById('div-insight').style.display = showInsight ? 'block' : 'none';
+    document.getElementById('block-insight').style.display = showInsight ? 'flex' : 'none';
+    if (showInsight) {
+      document.getElementById('res-insight').textContent = fmt(Math.floor(state.insight));
+      document.getElementById('rate-insight').textContent = `+${fmt(stats.finalInsightRate)}/s`;
+    }
+
+    // Singularity Cores Visibility
+    const showCores = state.cores > 0 || stats.unlockPrestige;
+    document.getElementById('div-cores').style.display = showCores ? 'block' : 'none';
+    document.getElementById('block-cores').style.display = showCores ? 'flex' : 'none';
+    if (showCores) {
       document.getElementById('res-cores').textContent = fmt(state.cores);
-      document.getElementById('res-mult').textContent = `${stats.globalMult.toFixed(2)}x Global`;
+      document.getElementById('mult-cores').textContent = `${stats.globalMult.toFixed(2)}x All`;
     }
 
     const prestigeBtn = document.getElementById('btn-prestige');
-    if (stats.unlocksPrestige && stats.prestigeGain > 0) {
-      prestigeBtn.classList.add('visible');
+    if (stats.unlockPrestige && stats.prestigeGain > 0) {
+      prestigeBtn.style.display = 'inline-block';
       document.getElementById('prestige-gain').textContent = fmt(stats.prestigeGain);
     } else {
-      prestigeBtn.classList.remove('visible');
+      prestigeBtn.style.display = 'none';
     }
 
-    // Update Nodes
+    // Update Tree Nodes
     for (const node of TECH_NODES) {
       const el = nodeElements[node.id];
-      const lvl = getNodeLevel(node.id);
-      const unlocked = isNodeUnlocked(node);
+      const lvl = getLevel(node.id);
+      const unlocked = isUnlocked(node);
       const cost = getNodeCost(node);
-      const isMaxed = lvl >= node.maxLevel;
-      const canAfford = unlocked && !isMaxed && state.data >= cost;
+      const isMaxed = lvl >= node.max;
+      const affordable = unlocked && !isMaxed && canAfford(cost);
 
       el.classList.toggle('locked', !unlocked && lvl === 0);
       el.classList.toggle('available', unlocked && lvl === 0);
-      el.classList.toggle('affordable', canAfford);
+      el.classList.toggle('affordable', affordable);
       el.classList.toggle('unlocked', lvl > 0 && !isMaxed);
       el.classList.toggle('maxed', isMaxed);
 
-      el.querySelector('[data-lvl]').textContent = `${lvl}/${node.maxLevel}`;
+      el.querySelector('[data-lvl]').textContent = `${lvl}/${node.max}`;
       const statusEl = el.querySelector('[data-status]');
       const costEl = el.querySelector('[data-cost]');
 
@@ -913,67 +1513,66 @@
         costEl.textContent = 'MAX';
       } else {
         statusEl.textContent = lvl === 0 ? 'RESEARCH' : 'UPGRADE';
-        costEl.textContent = cost === 0 ? 'FREE' : `${fmt(cost)} Flux`;
+        costEl.textContent = formatCostString(cost);
       }
     }
 
     // Update Edges
     for (const edge of edgeElements) {
-      const fromLvl = getNodeLevel(edge.from);
-      const toLvl = getNodeLevel(edge.to);
-      edge.path.classList.toggle('unlocked', fromLvl > 0 && toLvl > 0);
-      edge.path.classList.toggle('available', fromLvl > 0 && toLvl === 0);
+      const f = getLevel(edge.from);
+      const t = getLevel(edge.to);
+      edge.path.classList.toggle('unlocked', f > 0 && t > 0);
+      edge.path.classList.toggle('available', f > 0 && t === 0);
+    }
+
+    if (goalChanged || activeTab === 'systems' || activeTab === 'stats' || activeTab === 'goals') {
+      renderSidePanel();
     }
   }
 
-  // --- BUTTON ACTIONS ---
+  // Action Buttons
   document.getElementById('btn-pulse').addEventListener('click', (e) => {
     const stats = computeStats();
-    state.data += stats.clickPower;
-    spawnFloatText(e.clientX, e.clientY, `+${fmt(stats.clickPower)}`);
-    renderUI();
+    state.flux += stats.clickPower;
+    state.totalClicks++;
+    spawnFloatText(e.clientX, e.clientY, `+${fmt(stats.clickPower)} Flux`, '#2dd4bf');
+    renderAll();
+  });
+
+  document.getElementById('btn-smelt').addEventListener('click', (e) => {
+    const stats = computeStats();
+    if (state.flux < stats.smeltFluxCost) return;
+    state.flux -= stats.smeltFluxCost;
+    state.matter += stats.smeltGain;
+    spawnFloatText(e.clientX, e.clientY, `+${fmt(stats.smeltGain)} Alloy`, '#fbbf24');
+    renderAll();
   });
 
   document.getElementById('btn-prestige').addEventListener('click', () => {
     const stats = computeStats();
     if (stats.prestigeGain <= 0) return;
     state.cores += stats.prestigeGain;
-    state.data = 0;
+    state.flux = 0;
+    state.matter = 0;
+    state.insight = 0;
+    state.heat = 0;
+    state.overheated = false;
+    state.overclockActive = false;
     state.levels = {};
     saveState();
-    renderUI();
+    renderAll();
   });
 
   document.getElementById('btn-reset').addEventListener('click', () => {
-    if (!confirm('Reset all progress and Singularity Cores?')) return;
-    state = { data: 0, cores: 0, levels: {} };
+    if (!confirm('Wipe all progress, Directives, and Singularity Cores?')) return;
+    state = JSON.parse(JSON.stringify(DEFAULT_STATE));
     saveState();
-    renderUI();
+    renderAll();
   });
 
-  // --- PERSISTENCE ---
-  function saveState() {
-    try {
-      localStorage.setItem('aether_tech_tree_v1', JSON.stringify(state));
-    } catch (_) {}
-  }
-
-  function loadState() {
-    try {
-      const raw = localStorage.getItem('aether_tech_tree_v1');
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return {
-          data: Number(parsed.data) || 0,
-          cores: Number(parsed.cores) || 0,
-          levels: parsed.levels || {}
-        };
-      }
-    } catch (_) {}
-    return JSON.parse(JSON.stringify(DEFAULT_STATE));
-  }
-
-  // --- BACKGROUND SUBTLE GRID & PARTICLES ---
+  // =========================================================================
+  // 10. BACKGROUND GRID & STARFIELD
+  // =========================================================================
   const bgCanvas = document.getElementById('bg-canvas');
   const ctx = bgCanvas.getContext('2d');
   let particles = [];
@@ -981,23 +1580,22 @@
   function initBg() {
     bgCanvas.width = window.innerWidth;
     bgCanvas.height = window.innerHeight;
-    particles = Array.from({ length: 45 }, () => ({
+    particles = Array.from({ length: 55 }, () => ({
       x: Math.random() * bgCanvas.width,
       y: Math.random() * bgCanvas.height,
-      r: Math.random() * 1.4 + 0.4,
-      vx: (Math.random() - 0.5) * 0.15,
-      vy: (Math.random() - 0.5) * 0.15,
-      a: Math.random() * 0.4 + 0.1
+      r: Math.random() * 1.5 + 0.4,
+      vx: (Math.random() - 0.5) * 0.16,
+      vy: (Math.random() - 0.5) * 0.16,
+      a: Math.random() * 0.35 + 0.1
     }));
   }
 
   function drawBg() {
     ctx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
 
-    // Faint grid synced with camera
-    const gridSize = 64 * cam.scale;
+    const gridSize = 72 * cam.scale;
     if (gridSize > 14) {
-      ctx.strokeStyle = 'rgba(45, 212, 191, 0.035)';
+      ctx.strokeStyle = 'rgba(45, 212, 191, 0.032)';
       ctx.lineWidth = 1;
       const offsetX = cam.x % gridSize;
       const offsetY = cam.y % gridSize;
@@ -1013,7 +1611,6 @@
       ctx.stroke();
     }
 
-    // Floating dust motes
     for (const p of particles) {
       p.x = (p.x + p.vx + bgCanvas.width) % bgCanvas.width;
       p.y = (p.y + p.vy + bgCanvas.height) % bgCanvas.height;
@@ -1027,7 +1624,9 @@
 
   window.addEventListener('resize', initBg);
 
-  // --- MAIN GAME TICK ---
+  // =========================================================================
+  // 11. MAIN SIMULATION LOOP
+  // =========================================================================
   let lastTime = performance.now();
   let saveTimer = 0;
 
@@ -1036,8 +1635,44 @@
     lastTime = now;
 
     const stats = computeStats();
-    const autoGain = stats.autoClicks * stats.clickPower * dt;
-    state.data += (stats.ratePerSec * dt) + autoGain;
+
+    // Reactor Heat & Cooling Simulation
+    if (stats.unlockReactor) {
+      if (state.overclockActive && !state.overheated) {
+        state.heat += 14 * dt;
+        if (state.heat >= stats.maxHeat) {
+          state.heat = stats.maxHeat;
+          state.overheated = true;
+          state.overclockActive = false;
+        }
+      } else {
+        state.heat = Math.max(0, state.heat - (11 * stats.coolRateMult * dt));
+        if (state.overheated && state.heat <= 0) {
+          state.overheated = false;
+        }
+      }
+    }
+
+    // Resource Generation
+    const autoFlux = stats.autoClicks * stats.clickPower * dt;
+    state.flux += (stats.finalFluxRate * dt) + autoFlux;
+    state.matter += stats.finalMatterRate * dt;
+    state.insight += stats.finalInsightRate * dt;
+
+    // Anomaly Spawner
+    if (orbActive) {
+      orbLife -= dt;
+      if (orbLife <= 0) {
+        orbActive = false;
+        orb.style.display = 'none';
+      }
+    } else {
+      orbTimer -= dt * stats.anomalyFreq;
+      if (orbTimer <= 0) {
+        orbTimer = 22 + Math.random() * 14;
+        spawnAnomaly();
+      }
+    }
 
     saveTimer += dt;
     if (saveTimer >= 5) {
@@ -1045,16 +1680,17 @@
       saveState();
     }
 
-    renderUI();
+    renderAll();
     requestAnimationFrame(gameLoop);
   }
 
-  // --- BOOT ---
+  // Boot
   initBg();
   drawBg();
   buildTreeDOM();
-  centerTree();
-  renderUI();
+  centerTree(true);
+  renderSidePanel();
+  renderAll();
   requestAnimationFrame(gameLoop);
 })();
 </script>
