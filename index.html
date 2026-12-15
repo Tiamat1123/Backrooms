@@ -3,187 +3,865 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mini Tab Browser</title>
+  <title>The Backrooms — Level 0</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0a06;
+      font-family: "Courier New", Courier, monospace;
+      user-select: none;
     }
-
-    body {
+    canvas { display: block; }
+    #overlay {
+      position: fixed;
+      inset: 0;
       display: flex;
       flex-direction: column;
-      height: 100vh;
-      background-color: #1e1e2e;
-      color: #cdd6f4;
-    }
-
-    /* Browser Toolbar */
-    .toolbar {
-      display: flex;
       align-items: center;
-      gap: 8px;
-      padding: 10px 14px;
-      background-color: #181825;
-      border-bottom: 1px solid #313244;
-    }
-
-    .nav-btn {
-      background: #313244;
-      color: #cdd6f4;
-      border: none;
-      border-radius: 6px;
-      padding: 6px 10px;
-      cursor: pointer;
-      font-size: 14px;
-      transition: background 0.15s;
-    }
-
-    .nav-btn:hover {
-      background: #45475a;
-    }
-
-    .address-bar {
-      flex: 1;
-      display: flex;
-      gap: 6px;
-    }
-
-    input[type="text"] {
-      flex: 1;
-      padding: 7px 12px;
-      border-radius: 6px;
-      border: 1px solid #45475a;
-      background-color: #11111b;
-      color: #cdd6f4;
-      font-size: 14px;
-      outline: none;
-    }
-
-    input[type="text"]:focus {
-      border-color: #89b4fa;
-    }
-
-    .go-btn {
-      background-color: #89b4fa;
-      color: #11111b;
-      font-weight: 600;
-      border: none;
-      border-radius: 6px;
-      padding: 7px 14px;
-      cursor: pointer;
-    }
-
-    .go-btn:hover {
-      background-color: #74c7ec;
-    }
-
-    /* Notice Banner */
-    .notice {
-      background-color: #313244;
-      color: #f9e2af;
-      font-size: 12px;
-      padding: 6px 14px;
+      justify-content: center;
+      background: rgba(12, 11, 7, 0.86);
+      color: #d8cfa8;
       text-align: center;
+      padding: 24px;
+      cursor: pointer;
+      z-index: 10;
     }
-
-    /* Viewport */
-    iframe {
-      flex: 1;
-      width: 100%;
-      border: none;
-      background-color: #ffffff;
+    #overlay h1 {
+      font-size: 1.5rem;
+      letter-spacing: 0.25em;
+      margin-bottom: 14px;
+      font-weight: normal;
+      color: #efe5b8;
+    }
+    #overlay p {
+      font-size: 0.9rem;
+      line-height: 1.7;
+      max-width: 460px;
+      opacity: 0.85;
+    }
+    #hud {
+      position: fixed;
+      bottom: 14px;
+      left: 16px;
+      color: rgba(235, 224, 175, 0.55);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      pointer-events: none;
+      z-index: 5;
+    }
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      margin: -2px 0 0 -2px;
+      border-radius: 50%;
+      background: rgba(255, 245, 200, 0.28);
+      pointer-events: none;
+      z-index: 5;
     }
   </style>
 </head>
 <body>
-
-  <div class="toolbar">
-    <button class="nav-btn" id="backBtn" title="Back">&#8592;</button>
-    <button class="nav-btn" id="forwardBtn" title="Forward">&#8594;</button>
-    <button class="nav-btn" id="reloadBtn" title="Reload">&#8635;</button>
-    <button class="nav-btn" id="homeBtn" title="Home">&#8962;</button>
-
-    <form class="address-bar" id="urlForm">
-      <input 
-        type="text" 
-        id="urlInput" 
-        placeholder="Enter a URL (e.g., https://example.com)..." 
-        value="https://www.wikipedia.org"
-      />
-      <button type="submit" class="go-btn">Go</button>
-    </form>
+  <div id="overlay">
+    <h1>LEVEL 0</h1>
+    <p>
+      Click anywhere to enter.<br />
+      <strong>WASD</strong> / Arrows to walk &nbsp;&bull;&nbsp; <strong>Shift</strong> to jog &nbsp;&bull;&nbsp; <strong>Mouse</strong> to look<br />
+      <strong>F</strong> to toggle flashlight &nbsp;&bull;&nbsp; <strong>M</strong> to mute hum
+    </p>
   </div>
+  <div id="crosshair"></div>
+  <div id="hud">LVL 0 // 0.0, 0.0</div>
 
-  <div class="notice">
-    Note: Some websites (like Google or YouTube) block embedding via X-Frame-Options. Try Wikipedia, Example.com, or Archive.org.
-  </div>
-
-  <iframe id="viewport" src="https://www.wikipedia.org" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
-
-  <script>
-    const viewport = document.getElementById('viewport');
-    const urlForm = document.getElementById('urlForm');
-    const urlInput = document.getElementById('urlInput');
-
-    const HOME_URL = 'https://www.wikipedia.org';
-    let historyStack = [HOME_URL];
-    let currentIndex = 0;
-
-    function formatUrl(input) {
-      let url = input.trim();
-      if (!url) return HOME_URL;
-      if (!/^https?:\/\//i.test(url)) {
-        // Treat as a DuckDuckGo search if it doesn't look like a domain
-        if (!url.includes('.') || url.includes(' ')) {
-          return `https://duckduckgo.com/?q=${encodeURIComponent(url)}`;
-        }
-        url = 'https://' + url;
-      }
-      return url;
-    }
-
-    function navigateTo(rawUrl, addToHistory = true) {
-      const cleanUrl = formatUrl(rawUrl);
-      urlInput.value = cleanUrl;
-      viewport.src = cleanUrl;
-
-      if (addToHistory) {
-        historyStack = historyStack.slice(0, currentIndex + 1);
-        historyStack.push(cleanUrl);
-        currentIndex = historyStack.length - 1;
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
       }
     }
-
-    urlForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      navigateTo(urlInput.value);
-    });
-
-    document.getElementById('backBtn').addEventListener('click', () => {
-      if (currentIndex > 0) {
-        currentIndex--;
-        navigateTo(historyStack[currentIndex], false);
-      }
-    });
-
-    document.getElementById('forwardBtn').addEventListener('click', () => {
-      if (currentIndex < historyStack.length - 1) {
-        currentIndex++;
-        navigateTo(historyStack[currentIndex], false);
-      }
-    });
-
-    document.getElementById('reloadBtn').addEventListener('click', () => {
-      viewport.src = viewport.src;
-    });
-
-    document.getElementById('homeBtn').addEventListener('click', () => {
-      navigateTo(HOME_URL);
-    });
   </script>
 
+  <script type="module">
+    import * as THREE from "three";
+    import { PointerLockControls } from "three/addons/controls/PointerLockControls.js";
+
+    // =========================================================================
+    // CONFIGURATION
+    // =========================================================================
+    const CELL_SIZE = 4.0;
+    const WALL_HEIGHT = 3.25;
+    const CHUNK_CELLS = 8;
+    const CHUNK_SIZE = CELL_SIZE * CHUNK_CELLS;
+    const RENDER_RADIUS = 2;
+    const PLAYER_EYE_HEIGHT = 1.68;
+    const PLAYER_RADIUS = 0.42;
+
+    // =========================================================================
+    // DETERMINISTIC HASHING
+    // =========================================================================
+    function hash2(x, y, seed = 1337) {
+      let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041);
+      h = (h ^ (h >>> 13)) >>> 0;
+      h = Math.imul(h, 1274126177) >>> 0;
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+
+    // =========================================================================
+    // PROCEDURAL LEVEL 0 TEXTURES (WALLPAPER, DAMP CARPET, CEILING TILES)
+    // =========================================================================
+    function createWallpaperTextures() {
+      const size = 512;
+      const colorCanvas = document.createElement("canvas");
+      const bumpCanvas = document.createElement("canvas");
+      colorCanvas.width = bumpCanvas.width = size;
+      colorCanvas.height = bumpCanvas.height = size;
+
+      const ctx = colorCanvas.getContext("2d");
+      const bctx = bumpCanvas.getContext("2d");
+
+      // Base yellow-ochre wallpaper tone
+      ctx.fillStyle = "#c8b366";
+      ctx.fillRect(0, 0, size, size);
+
+      bctx.fillStyle = "#808080";
+      bctx.fillRect(0, 0, size, size);
+
+      // Vertical paper seams & subtle striping
+      const stripes = 16;
+      const stripeW = size / stripes;
+      for (let i = 0; i < stripes; i++) {
+        ctx.fillStyle = i % 2 === 0 ? "rgba(155, 134, 58, 0.22)" : "rgba(225, 206, 128, 0.14)";
+        ctx.fillRect(i * stripeW, 0, stripeW * 0.55, size);
+
+        bctx.fillStyle = i % 2 === 0 ? "rgba(110,110,110,0.35)" : "rgba(150,150,150,0.25)";
+        bctx.fillRect(i * stripeW, 0, stripeW * 0.5, size);
+      }
+
+      // Classic Backrooms mono-yellow repeating geometric/floral motif
+      ctx.strokeStyle = "rgba(138, 117, 45, 0.42)";
+      ctx.fillStyle = "rgba(146, 124, 50, 0.30)";
+      ctx.lineWidth = 2;
+
+      bctx.strokeStyle = "rgba(195, 195, 195, 0.55)";
+      bctx.lineWidth = 2;
+
+      const step = 64;
+      for (let y = 0; y < size; y += step) {
+        for (let x = 0; x < size; x += step) {
+          const ox = x + ((y / step) % 2 === 0 ? step * 0.5 : 0);
+          const cx = ox % size;
+          const cy = y + step * 0.5;
+
+          // Diamond frame
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - 16);
+          ctx.lineTo(cx + 12, cy);
+          ctx.lineTo(cx, cy + 16);
+          ctx.lineTo(cx - 12, cy);
+          ctx.closePath();
+          ctx.stroke();
+
+          bctx.beginPath();
+          bctx.moveTo(cx, cy - 16);
+          bctx.lineTo(cx + 12, cy);
+          bctx.lineTo(cx, cy + 16);
+          bctx.lineTo(cx - 12, cy);
+          bctx.closePath();
+          bctx.stroke();
+
+          // Inner fleur/leaf ticks
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(cx - 16, cy);
+          ctx.lineTo(cx - 22, cy - 5);
+          ctx.moveTo(cx + 16, cy);
+          ctx.lineTo(cx + 22, cy - 5);
+          ctx.stroke();
+        }
+      }
+
+      // Fine paper grain + aged water stains near bottom edge
+      const imgData = ctx.getImageData(0, 0, size, size);
+      const bumpData = bctx.getImageData(0, 0, size, size);
+      for (let i = 0; i < imgData.data.length; i += 4) {
+        const px = (i / 4) % size;
+        const py = Math.floor(i / 4 / size);
+        const grain = (Math.random() - 0.5) * 16;
+
+        // Subtle moisture darkening near baseboard
+        const bottomFactor = Math.max(0, (py - size * 0.78) / (size * 0.22));
+        const damp = bottomFactor * bottomFactor * 26;
+
+        imgData.data[i] = Math.min(255, Math.max(0, imgData.data[i] + grain - damp));
+        imgData.data[i + 1] = Math.min(255, Math.max(0, imgData.data[i + 1] + grain * 0.9 - damp));
+        imgData.data[i + 2] = Math.min(255, Math.max(0, imgData.data[i + 2] + grain * 0.6 - damp * 0.8));
+
+        const bVal = Math.min(255, Math.max(0, bumpData.data[i] + grain * 1.4));
+        bumpData.data[i] = bumpData.data[i + 1] = bumpData.data[i + 2] = bVal;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      bctx.putImageData(bumpData, 0, 0);
+
+      // Wood baseboard strip at the very bottom
+      ctx.fillStyle = "#5b4a26";
+      ctx.fillRect(0, size - 18, size, 18);
+      ctx.fillStyle = "#3f3319";
+      ctx.fillRect(0, size - 18, size, 3);
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      for (const t of [map, bumpMap]) {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(2, 1.5);
+        t.anisotropy = 8;
+      }
+      return { map, bumpMap };
+    }
+
+    function createCarpetTextures() {
+      const size = 512;
+      const colorCanvas = document.createElement("canvas");
+      const bumpCanvas = document.createElement("canvas");
+      colorCanvas.width = bumpCanvas.width = size;
+      colorCanvas.height = bumpCanvas.height = size;
+
+      const ctx = colorCanvas.getContext("2d");
+      const bctx = bumpCanvas.getContext("2d");
+
+      ctx.fillStyle = "#8a7846";
+      ctx.fillRect(0, 0, size, size);
+
+      const img = ctx.getImageData(0, 0, size, size);
+      const bump = bctx.createImageData(size, size);
+
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const idx = (y * size + x) * 4;
+          // Tight commercial loop-pile weave + organic damp blotches
+          const weave = ((x % 4 === 0 ? 1 : -1) + (y % 4 === 0 ? 1 : -1)) * 7;
+          const fiber = (Math.random() - 0.5) * 28;
+          const blotch =
+            Math.sin(x * 0.025) * Math.cos(y * 0.025) * 12 +
+            Math.sin((x + y) * 0.06) * 6;
+
+          const delta = weave + fiber + blotch;
+          img.data[idx] = Math.min(255, Math.max(0, 142 + delta));
+          img.data[idx + 1] = Math.min(255, Math.max(0, 123 + delta * 0.92));
+          img.data[idx + 2] = Math.min(255, Math.max(0, 72 + delta * 0.65));
+          img.data[idx + 3] = 255;
+
+          const b = Math.min(255, Math.max(0, 128 + weave * 4 + fiber * 2));
+          bump.data[idx] = bump.data[idx + 1] = bump.data[idx + 2] = b;
+          bump.data[idx + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+      bctx.putImageData(bump, 0, 0);
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      for (const t of [map, bumpMap]) {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(16, 16);
+        t.anisotropy = 8;
+      }
+      return { map, bumpMap };
+    }
+
+    function createCeilingTextures() {
+      const size = 512;
+      const colorCanvas = document.createElement("canvas");
+      const bumpCanvas = document.createElement("canvas");
+      colorCanvas.width = bumpCanvas.width = size;
+      colorCanvas.height = bumpCanvas.height = size;
+
+      const ctx = colorCanvas.getContext("2d");
+      const bctx = bumpCanvas.getContext("2d");
+
+      // Acoustic drop-ceiling tiles
+      ctx.fillStyle = "#b8ae84";
+      ctx.fillRect(0, 0, size, size);
+      bctx.fillStyle = "#909090";
+      bctx.fillRect(0, 0, size, size);
+
+      // Pinhole acoustic fissures
+      for (let i = 0; i < 6500; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const w = 1 + Math.random() * 2.5;
+        const h = 1 + Math.random() * 1.5;
+        ctx.fillStyle = Math.random() > 0.3 ? "rgba(85, 78, 54, 0.45)" : "rgba(215, 205, 165, 0.3)";
+        ctx.fillRect(x, y, w, h);
+
+        bctx.fillStyle = "rgba(40, 40, 40, 0.7)";
+        bctx.fillRect(x, y, w, h);
+      }
+
+      // Aluminum T-bar grid lines
+      const tiles = 4;
+      const step = size / tiles;
+      ctx.strokeStyle = "#7a7356";
+      ctx.lineWidth = 6;
+      bctx.strokeStyle = "#303030";
+      bctx.lineWidth = 6;
+
+      for (let i = 0; i <= tiles; i++) {
+        const p = i * step;
+        ctx.beginPath();
+        ctx.moveTo(p, 0);
+        ctx.lineTo(p, size);
+        ctx.moveTo(0, p);
+        ctx.lineTo(size, p);
+        ctx.stroke();
+
+        bctx.beginPath();
+        bctx.moveTo(p, 0);
+        bctx.lineTo(p, size);
+        bctx.moveTo(0, p);
+        bctx.lineTo(size, p);
+        bctx.stroke();
+      }
+
+      const map = new THREE.CanvasTexture(colorCanvas);
+      const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      for (const t of [map, bumpMap]) {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(8, 8);
+        t.anisotropy = 8;
+      }
+      return { map, bumpMap };
+    }
+
+    // =========================================================================
+    // SCENE, RENDERER & ATMOSPHERE
+    // =========================================================================
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    document.body.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    const fogColor = new THREE.Color(0x9d8d52);
+    scene.background = fogColor;
+    scene.fog = new THREE.FogExp2(0x9d8d52, 0.046);
+
+    const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 65);
+    camera.position.set(CELL_SIZE * 0.5, PLAYER_EYE_HEIGHT, CELL_SIZE * 0.5);
+
+    const controls = new PointerLockControls(camera, document.body);
+
+    // Flat overhead fluorescent ambient + subtle directional bounce
+    const hemiLight = new THREE.HemisphereLight(0xfff4c8, 0x6f5e32, 1.35);
+    scene.add(hemiLight);
+
+    // Player-carried warm/cool fluorescent fill + toggleable flashlight
+    const playerAura = new THREE.PointLight(0xfff2be, 1.2, 14, 1.5);
+    scene.add(playerAura);
+
+    const flashlight = new THREE.SpotLight(0xfff8e0, 0.0, 26, Math.PI * 0.22, 0.45, 1.2);
+    flashlight.target.position.set(0, 0, -1);
+    camera.add(flashlight);
+    camera.add(flashlight.target);
+    scene.add(camera);
+
+    let flashlightOn = false;
+
+    // Shared PBR Materials
+    const wallTex = createWallpaperTextures();
+    const carpetTex = createCarpetTextures();
+    const ceilingTex = createCeilingTextures();
+
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: wallTex.map,
+      bumpMap: wallTex.bumpMap,
+      bumpScale: 0.018,
+      roughness: 0.88,
+      metalness: 0.02
+    });
+
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: carpetTex.map,
+      bumpMap: carpetTex.bumpMap,
+      bumpScale: 0.025,
+      roughness: 0.96,
+      metalness: 0.0
+    });
+
+    const ceilingMat = new THREE.MeshStandardMaterial({
+      map: ceilingTex.map,
+      bumpMap: ceilingTex.bumpMap,
+      bumpScale: 0.022,
+      roughness: 0.92,
+      metalness: 0.04
+    });
+
+    const lightPanelMat = new THREE.MeshBasicMaterial({ color: 0xfffbe6 });
+    const lightFrameMat = new THREE.MeshStandardMaterial({ color: 0x767058, roughness: 0.6 });
+
+    // =========================================================================
+    // ENDLESS LIMINAL ARCHITECTURE GENERATOR
+    // =========================================================================
+    // Returns true if cell (gx, gz) has a solid pillar/wall block,
+    // or returns edge walls for open rooms, hallways, and off-grid partitions.
+    function isCellBlocked(gx, gz) {
+      // Keep starting spawn area open
+      if (Math.abs(gx) <= 1 && Math.abs(gz) <= 1) return false;
+
+      // Macro-zone determines whether this region is open pillar hall, tight corridors, or partitioned rooms
+      const macroX = Math.floor(gx / 6);
+      const macroZ = Math.floor(gz / 6);
+      const zone = hash2(macroX, macroZ, 901);
+
+      const h = hash2(gx, gz, 42);
+      if (zone < 0.35) {
+        // Classic open room with sparse structural columns
+        return h < 0.14;
+      } else if (zone < 0.72) {
+        // Winding semi-open maze corridors
+        if ((gx % 2 === 0) && (gz % 2 === 0)) return h < 0.68;
+        return h < 0.22;
+      } else {
+        // Larger empty liminal expanse with rare pillars
+        return h < 0.07;
+      }
+    }
+
+    // Thin partition walls along cell edges for authentic Level 0 doorways & blind corners
+    function hasNorthWall(gx, gz) {
+      if (Math.abs(gx) <= 1 && Math.abs(gz) <= 1) return false;
+      if (isCellBlocked(gx, gz) || isCellBlocked(gx, gz - 1)) return false;
+      const macro = hash2(Math.floor(gx / 6), Math.floor(gz / 6), 901);
+      const threshold = macro < 0.35 ? 0.16 : macro < 0.72 ? 0.28 : 0.09;
+      return hash2(gx, gz, 7717) < threshold;
+    }
+
+    function hasWestWall(gx, gz) {
+      if (Math.abs(gx) <= 1 && Math.abs(gz) <= 1) return false;
+      if (isCellBlocked(gx, gz) || isCellBlocked(gx - 1, gz)) return false;
+      const macro = hash2(Math.floor(gx / 6), Math.floor(gz / 6), 901);
+      const threshold = macro < 0.35 ? 0.16 : macro < 0.72 ? 0.28 : 0.09;
+      return hash2(gx, gz, 3391) < threshold;
+    }
+
+    const activeChunks = new Map();
+    const flickeringLights = [];
+
+    const unitBoxGeo = new THREE.BoxGeometry(1, 1, 1);
+    const floorGeo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE);
+    floorGeo.rotateX(-Math.PI / 2);
+    const ceilingGeo = new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE);
+    ceilingGeo.rotateX(Math.PI / 2);
+    const fixturePanelGeo = new THREE.PlaneGeometry(1.35, 0.68);
+    fixturePanelGeo.rotateX(Math.PI / 2);
+    const fixtureFrameGeo = new THREE.BoxGeometry(1.45, 0.04, 0.78);
+
+    function buildChunk(cx, cz) {
+      const group = new THREE.Group();
+      const worldX = cx * CHUNK_SIZE;
+      const worldZ = cz * CHUNK_SIZE;
+
+      // Floor & Ceiling slabs
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.position.set(worldX + CHUNK_SIZE * 0.5, 0, worldZ + CHUNK_SIZE * 0.5);
+      group.add(floor);
+
+      const ceiling = new THREE.Mesh(ceilingGeo, ceilingMat);
+      ceiling.position.set(worldX + CHUNK_SIZE * 0.5, WALL_HEIGHT, worldZ + CHUNK_SIZE * 0.5);
+      group.add(ceiling);
+
+      const wallTransforms = [];
+      const lightTransforms = [];
+      const frameTransforms = [];
+      const colliders = [];
+
+      const baseGX = cx * CHUNK_CELLS;
+      const baseGZ = cz * CHUNK_CELLS;
+      const wallThickness = 0.24;
+
+      for (let lz = 0; lz < CHUNK_CELLS; lz++) {
+        for (let lx = 0; lx < CHUNK_CELLS; lx++) {
+          const gx = baseGX + lx;
+          const gz = baseGZ + lz;
+          const cellMinX = gx * CELL_SIZE;
+          const cellMinZ = gz * CELL_SIZE;
+          const cellCenterX = cellMinX + CELL_SIZE * 0.5;
+          const cellCenterZ = cellMinZ + CELL_SIZE * 0.5;
+
+          if (isCellBlocked(gx, gz)) {
+            wallTransforms.push({
+              x: cellCenterX,
+              y: WALL_HEIGHT * 0.5,
+              z: cellCenterZ,
+              sx: CELL_SIZE,
+              sy: WALL_HEIGHT,
+              sz: CELL_SIZE
+            });
+            colliders.push({
+              minX: cellMinX,
+              maxX: cellMinX + CELL_SIZE,
+              minZ: cellMinZ,
+              maxZ: cellMinZ + CELL_SIZE
+            });
+          } else {
+            if (hasNorthWall(gx, gz)) {
+              wallTransforms.push({
+                x: cellCenterX,
+                y: WALL_HEIGHT * 0.5,
+                z: cellMinZ,
+                sx: CELL_SIZE + wallThickness,
+                sy: WALL_HEIGHT,
+                sz: wallThickness
+              });
+              colliders.push({
+                minX: cellMinX - wallThickness * 0.5,
+                maxX: cellMinX + CELL_SIZE + wallThickness * 0.5,
+                minZ: cellMinZ - wallThickness * 0.5,
+                maxZ: cellMinZ + wallThickness * 0.5
+              });
+            }
+
+            if (hasWestWall(gx, gz)) {
+              wallTransforms.push({
+                x: cellMinX,
+                y: WALL_HEIGHT * 0.5,
+                z: cellCenterZ,
+                sx: wallThickness,
+                sy: WALL_HEIGHT,
+                sz: CELL_SIZE + wallThickness
+              });
+              colliders.push({
+                minX: cellMinX - wallThickness * 0.5,
+                maxX: cellMinX + wallThickness * 0.5,
+                minZ: cellMinZ - wallThickness * 0.5,
+                maxZ: cellMinZ + CELL_SIZE + wallThickness * 0.5
+              });
+            }
+
+            // Recessed fluorescent ceiling fixtures on regular grid with occasional dead/flickering bulbs
+            if (Math.abs(gx) % 2 === 0 && Math.abs(gz) % 2 === 0) {
+              const bulbHash = hash2(gx, gz, 5501);
+              if (bulbHash > 0.12) {
+                frameTransforms.push({ x: cellCenterX, y: WALL_HEIGHT - 0.02, z: cellCenterZ });
+                if (bulbHash > 0.18) {
+                  lightTransforms.push({ x: cellCenterX, y: WALL_HEIGHT - 0.042, z: cellCenterZ });
+                }
+                // Rare subtle real point light with occasional flicker
+                if (bulbHash > 0.88 && flickeringLights.length < 18) {
+                  const pt = new THREE.PointLight(0xfff5cc, 1.35, 11, 1.6);
+                  pt.position.set(cellCenterX, WALL_HEIGHT - 0.35, cellCenterZ);
+                  group.add(pt);
+                  flickeringLights.push({
+                    light: pt,
+                    baseIntensity: 1.35,
+                    phase: bulbHash * 100,
+                    unstable: bulbHash > 0.95,
+                    chunkKey: `${cx},${cz}`
+                  });
+                }
+              }
+            }
+          }
+        }
+      }
+
+      const dummy = new THREE.Object3D();
+
+      if (wallTransforms.length > 0) {
+        const wallInst = new THREE.InstancedMesh(unitBoxGeo, wallMat, wallTransforms.length);
+        wallTransforms.forEach((t, i) => {
+          dummy.position.set(t.x, t.y, t.z);
+          dummy.scale.set(t.sx, t.sy, t.sz);
+          dummy.updateMatrix();
+          wallInst.setMatrixAt(i, dummy.matrix);
+        });
+        wallInst.instanceMatrix.needsUpdate = true;
+        group.add(wallInst);
+      }
+
+      if (frameTransforms.length > 0) {
+        const frameInst = new THREE.InstancedMesh(fixtureFrameGeo, lightFrameMat, frameTransforms.length);
+        frameTransforms.forEach((t, i) => {
+          dummy.position.set(t.x, t.y, t.z);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          frameInst.setMatrixAt(i, dummy.matrix);
+        });
+        frameInst.instanceMatrix.needsUpdate = true;
+        group.add(frameInst);
+      }
+
+      if (lightTransforms.length > 0) {
+        const lightInst = new THREE.InstancedMesh(fixturePanelGeo, lightPanelMat, lightTransforms.length);
+        lightTransforms.forEach((t, i) => {
+          dummy.position.set(t.x, t.y, t.z);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          lightInst.setMatrixAt(i, dummy.matrix);
+        });
+        lightInst.instanceMatrix.needsUpdate = true;
+        group.add(lightInst);
+      }
+
+      scene.add(group);
+      return { group, colliders };
+    }
+
+    function updateChunks() {
+      const pcx = Math.floor(camera.position.x / CHUNK_SIZE);
+      const pcz = Math.floor(camera.position.z / CHUNK_SIZE);
+      const needed = new Set();
+
+      for (let dz = -RENDER_RADIUS; dz <= RENDER_RADIUS; dz++) {
+        for (let dx = -RENDER_RADIUS; dx <= RENDER_RADIUS; dx++) {
+          const cx = pcx + dx;
+          const cz = pcz + dz;
+          const key = `${cx},${cz}`;
+          needed.add(key);
+          if (!activeChunks.has(key)) {
+            activeChunks.set(key, buildChunk(cx, cz));
+          }
+        }
+      }
+
+      for (const [key, chunk] of activeChunks.entries()) {
+        if (!needed.has(key)) {
+          scene.remove(chunk.group);
+          activeChunks.delete(key);
+          for (let i = flickeringLights.length - 1; i >= 0; i--) {
+            if (flickeringLights[i].chunkKey === key) {
+              flickeringLights.splice(i, 1);
+            }
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // CIRCLE-AABB COLLISION RESOLUTION
+    // =========================================================================
+    function resolveCollisions(pos) {
+      for (const chunk of activeChunks.values()) {
+        for (const box of chunk.colliders) {
+          const closestX = Math.max(box.minX, Math.min(pos.x, box.maxX));
+          const closestZ = Math.max(box.minZ, Math.min(pos.z, box.maxZ));
+          const dx = pos.x - closestX;
+          const dz = pos.z - closestZ;
+          const distSq = dx * dx + dz * dz;
+
+          if (distSq < PLAYER_RADIUS * PLAYER_RADIUS) {
+            const dist = Math.sqrt(distSq);
+            if (dist > 0.0001) {
+              const overlap = PLAYER_RADIUS - dist;
+              pos.x += (dx / dist) * overlap;
+              pos.z += (dz / dist) * overlap;
+            } else {
+              pos.x += PLAYER_RADIUS;
+            }
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // PROCEDURAL FLUORESCENT HUM & CARPET FOOTSTEP AUDIO (WEB AUDIO API)
+    // =========================================================================
+    let audioCtx = null;
+    let humGain = null;
+    let isMuted = false;
+
+    function initAudio() {
+      if (audioCtx) {
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        return;
+      }
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+
+      // 60Hz mains hum + 120Hz ballast buzz
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const filter = audioCtx.createBiquadFilter();
+      humGain = audioCtx.createGain();
+
+      osc1.type = "sawtooth";
+      osc1.frequency.value = 60;
+      osc2.type = "triangle";
+      osc2.frequency.value = 120.4;
+
+      filter.type = "lowpass";
+      filter.frequency.value = 240;
+
+      humGain.gain.value = 0.055;
+
+      osc1.connect(filter);
+      osc2.connect(filter);
+      filter.connect(humGain);
+      humGain.connect(audioCtx.destination);
+
+      osc1.start();
+      osc2.start();
+    }
+
+    function playFootstep() {
+      if (!audioCtx || isMuted) return;
+      const now = audioCtx.currentTime;
+      const bufferSize = audioCtx.sampleRate * 0.09;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = 320 + Math.random() * 80;
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    }
+
+    // =========================================================================
+    // INPUT & CONTROLS
+    // =========================================================================
+    const overlay = document.getElementById("overlay");
+    const hud = document.getElementById("hud");
+
+    overlay.addEventListener("click", () => {
+      initAudio();
+      controls.lock();
+    });
+
+    controls.addEventListener("lock", () => {
+      overlay.style.display = "none";
+    });
+
+    controls.addEventListener("unlock", () => {
+      overlay.style.display = "flex";
+    });
+
+    const keys = {};
+    window.addEventListener("keydown", (e) => {
+      keys[e.code] = true;
+      if (e.code === "KeyF") {
+        flashlightOn = !flashlightOn;
+        flashlight.intensity = flashlightOn ? 3.2 : 0.0;
+      }
+      if (e.code === "KeyM" && humGain && audioCtx) {
+        isMuted = !isMuted;
+        humGain.gain.setTargetAtTime(isMuted ? 0.0 : 0.055, audioCtx.currentTime, 0.05);
+      }
+    });
+    window.addEventListener("keyup", (e) => {
+      keys[e.code] = false;
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // MAIN LOOP
+    // =========================================================================
+    const velocity = new THREE.Vector3();
+    const forwardVec = new THREE.Vector3();
+    const rightVec = new THREE.Vector3();
+    let bobTimer = 0;
+    let lastStepPhase = 0;
+    let lastTime = performance.now();
+
+    updateChunks();
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+
+      if (controls.isLocked) {
+        const forwardInput = (keys["KeyW"] || keys["ArrowUp"] ? 1 : 0) - (keys["KeyS"] || keys["ArrowDown"] ? 1 : 0);
+        const strafeInput = (keys["KeyD"] || keys["ArrowRight"] ? 1 : 0) - (keys["KeyA"] || keys["ArrowLeft"] ? 1 : 0);
+        const sprinting = keys["ShiftLeft"] || keys["ShiftRight"];
+        const speed = sprinting ? 4.3 : 2.55;
+
+        camera.getWorldDirection(forwardVec);
+        forwardVec.y = 0;
+        forwardVec.normalize();
+        rightVec.crossVectors(forwardVec, camera.up).normalize();
+
+        const moveDir = new THREE.Vector3()
+          .addScaledVector(forwardVec, forwardInput)
+          .addScaledVector(rightVec, strafeInput);
+        if (moveDir.lengthSq() > 0) moveDir.normalize();
+
+        // Smooth inertia
+        const damping = 1 - Math.exp(-12 * dt);
+        velocity.x += (moveDir.x * speed - velocity.x) * damping;
+        velocity.z += (moveDir.z * speed - velocity.z) * damping;
+
+        camera.position.x += velocity.x * dt;
+        camera.position.z += velocity.z * dt;
+
+        resolveCollisions(camera.position);
+
+        // Subtle head-bob & synced carpet footsteps
+        const planarSpeed = Math.hypot(velocity.x, velocity.z);
+        if (planarSpeed > 0.25) {
+          bobTimer += dt * planarSpeed * 3.1;
+          camera.position.y = PLAYER_EYE_HEIGHT + Math.sin(bobTimer) * 0.032;
+
+          const stepPhase = Math.floor(bobTimer / Math.PI);
+          if (stepPhase !== lastStepPhase) {
+            lastStepPhase = stepPhase;
+            playFootstep();
+          }
+        } else {
+          camera.position.y += (PLAYER_EYE_HEIGHT - camera.position.y) * damping;
+        }
+      }
+
+      playerAura.position.set(camera.position.x, WALL_HEIGHT - 0.5, camera.position.z);
+
+      // Subtle fluorescent ballast flicker
+      const t = now * 0.001;
+      for (const item of flickeringLights) {
+        if (item.unstable) {
+          const buzz = Math.sin(t * 47 + item.phase) * Math.sin(t * 13 + item.phase);
+          item.light.intensity = buzz > 0.72 ? item.baseIntensity * 0.25 : item.baseIntensity;
+        } else {
+          item.light.intensity = item.baseIntensity + Math.sin(t * 60 + item.phase) * 0.04;
+        }
+      }
+
+      updateChunks();
+      hud.textContent = `LVL 0 // ${camera.position.x.toFixed(1)}, ${camera.position.z.toFixed(1)}`;
+      renderer.render(scene, camera);
+    }
+
+    requestAnimationFrame(animate);
+  </script>
 </body>
 </html>
