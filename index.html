@@ -1,1300 +1,769 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Endless 3D Walkable City</title>
-    <style>
-        body {
-            margin: 0;
-            overflow: hidden;
-            background-color: #87CEEB;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            user-select: none;
-        }
-        #crosshair {
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            width: 8px;
-            height: 8px;
-            background-color: rgba(255, 255, 255, 0.8);
-            border: 1px solid rgba(0, 0, 0, 0.5);
-            border-radius: 50%;
-            transform: translate(-50%, -50%);
-            pointer-events: none;
-            z-index: 10;
-            transition: transform 0.1s, background-color 0.1s;
-        }
-        #crosshair.active {
-            transform: translate(-50%, -50%) scale(1.8);
-            background-color: #00ffcc;
-        }
-        #prompt {
-            position: absolute;
-            top: 54%;
-            left: 50%;
-            transform: translateX(-50%);
-            color: white;
-            background: rgba(0, 0, 0, 0.7);
-            padding: 6px 14px;
-            border-radius: 4px;
-            font-size: 14px;
-            display: none;
-            pointer-events: none;
-            z-index: 10;
-            letter-spacing: 0.5px;
-        }
-        #hud {
-            position: absolute;
-            top: 15px;
-            left: 15px;
-            color: white;
-            background: rgba(0, 0, 0, 0.6);
-            padding: 12px 18px;
-            border-radius: 8px;
-            font-size: 13px;
-            line-height: 1.6;
-            pointer-events: none;
-            z-index: 10;
-            backdrop-filter: blur(4px);
-        }
-        #blocker {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(15, 20, 30, 0.85);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            color: white;
-            z-index: 20;
-            cursor: pointer;
-            text-align: center;
-        }
-        #blocker h1 {
-            font-size: 42px;
-            margin-bottom: 10px;
-            letter-spacing: 2px;
-        }
-        #blocker p {
-            font-size: 16px;
-            color: #cccccc;
-            max-width: 500px;
-            line-height: 1.5;
-        }
-        .key {
-            display: inline-block;
-            background: rgba(255, 255, 255, 0.2);
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-weight: bold;
-            color: #fff;
-        }
-    </style>
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-            }
-        }
-    </script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2D Minecraft Endless City</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { background: #111; overflow: hidden; font-family: 'Courier New', Courier, monospace; color: #fff; }
+  canvas { display: block; image-rendering: pixelated; }
+  #ui {
+    position: absolute; top: 10px; left: 10px;
+    background: rgba(0, 0, 0, 0.55); padding: 10px 14px;
+    border: 2px solid #555; border-radius: 4px; pointer-events: none;
+    font-size: 13px; line-height: 1.5; text-shadow: 1px 1px 0 #000;
+  }
+  #hotbar {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 4px; background: rgba(0, 0, 0, 0.65);
+    padding: 6px; border: 3px solid #333; border-radius: 4px;
+  }
+  .slot {
+    width: 44px; height: 44px; border: 2px solid #666;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: #222; position: relative; cursor: pointer;
+  }
+  .slot.active { border-color: #fff; box-shadow: inset 0 0 8px rgba(255,255,255,0.6); transform: scale(1.06); }
+  .slot canvas { width: 28px; height: 28px; }
+  .slot span { position: absolute; top: 2px; left: 4px; font-size: 10px; color: #ccc; }
+</style>
 </head>
 <body>
-    <div id="blocker">
-        <h1>ENDLESS METROPOLIS</h1>
-        <p>Click anywhere to enter the city</p>
-        <p>
-            <span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> Move &nbsp;|&nbsp;
-            <span class="key">SHIFT</span> Sprint &nbsp;|&nbsp;
-            <span class="key">SPACE</span> Jump &nbsp;|&nbsp;
-            <span class="key">E</span> Interact &nbsp;|&nbsp;
-            <span class="key">T</span> Advance Time &nbsp;|&nbsp;
-            <span class="key">F</span> Flashlight
-        </p>
-    </div>
 
-    <div id="hud">
-        <div><strong>Time:</strong> <span id="time-display">12:00</span></div>
-        <div><strong>Coords:</strong> <span id="coords-display">0, 0</span></div>
-        <div><strong>Sodas Collected:</strong> <span id="soda-display">0</span></div>
-        <div style="margin-top: 6px; font-size: 11px; color: #bbb;">[T] Fast-Forward Time | [F] Flashlight | [E] Interact</div>
-    </div>
+<div id="ui">
+  <div><b>2D MINECRAFT: ENDLESS CITY</b></div>
+  <div><b>A / D</b> or <b>Arrows</b>: Move | <b>Space / W</b>: Jump</div>
+  <div><b>Left Click</b>: Mine / Toggle Door & Lamp | <b>Right Click</b>: Place Block</div>
+  <div><b>1 - 9</b> or <b>Scroll</b>: Select Block | <b>T</b>: Advance Time</div>
+  <div id="coords">X: 0 | Biome: Downtown | Time: Day</div>
+</div>
 
-    <div id="crosshair"></div>
-    <div id="prompt">[E] Interact</div>
+<div id="hotbar"></div>
+<canvas id="game"></canvas>
 
-    <script type="module">
-        import * as THREE from 'three';
-        import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+<script>
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const coordsEl = document.getElementById('coords');
+const hotbarEl = document.getElementById('hotbar');
 
-        // ==========================================
-        // CONFIGURATION & CONSTANTS
-        // ==========================================
-        const CHUNK_SIZE = 80;
-        const ROAD_WIDTH = 14;
-        const SIDEWALK_WIDTH = 4;
-        const RENDER_DISTANCE = 2; // Chunks in each direction (5x5 grid)
-        const PLAYER_HEIGHT = 1.75;
-        const PLAYER_RADIUS = 0.45;
-        const GRAVITY = 28.0;
-        const JUMP_FORCE = 10.5;
-        const WALK_SPEED = 7.5;
-        const SPRINT_SPEED = 15.0;
+const TILE = 32;
+const WORLD_HEIGHT = 80;
+const GROUND_Y = 52;
+const CHUNK_WIDTH = 32;
 
-        // ==========================================
-        // DETERMINISTIC PRNG & HASHING
-        // ==========================================
-        function hash2D(x, z) {
-            let n = Math.sin(x * 127.1 + z * 311.7) * 43758.5453123;
-            return n - Math.floor(n);
+// Block IDs
+const B = {
+  AIR: 0, GRASS: 1, DIRT: 2, STONE: 3, ASPHALT: 4, ROAD_LINE: 5,
+  SIDEWALK: 6, BRICK: 7, CONCRETE: 8, GLASS: 9, OAK_LOG: 10,
+  LEAVES: 11, LAMP_POST: 12, LAMP_OFF: 13, LAMP_ON: 14,
+  DOOR_CLOSED: 15, DOOR_OPEN: 16, ROOF_TILE: 17, IRON_BARS: 18,
+  WOOD_PLANK: 19, BOOKSHELF: 20, TNT: 21, WATER: 22
+};
+
+// Block Properties
+const BLOCK_DATA = {
+  [B.AIR]:         { name: 'Air', solid: false, breakable: false },
+  [B.GRASS]:       { name: 'Grass', solid: true, breakable: true, hotbar: true },
+  [B.DIRT]:        { name: 'Dirt', solid: true, breakable: true },
+  [B.STONE]:       { name: 'Stone', solid: true, breakable: true, hotbar: true },
+  [B.ASPHALT]:     { name: 'Asphalt', solid: true, breakable: true, hotbar: true },
+  [B.ROAD_LINE]:   { name: 'Road Line', solid: true, breakable: true },
+  [B.SIDEWALK]:    { name: 'Sidewalk', solid: true, breakable: true },
+  [B.BRICK]:       { name: 'Bricks', solid: true, breakable: true, hotbar: true },
+  [B.CONCRETE]:    { name: 'Concrete', solid: true, breakable: true, hotbar: true },
+  [B.GLASS]:       { name: 'Glass', solid: true, breakable: true, transparent: true, hotbar: true },
+  [B.OAK_LOG]:     { name: 'Oak Log', solid: true, breakable: true },
+  [B.LEAVES]:      { name: 'Leaves', solid: false, breakable: true, transparent: true },
+  [B.LAMP_POST]:   { name: 'Iron Pole', solid: false, breakable: true, transparent: true },
+  [B.LAMP_OFF]:    { name: 'Streetlamp', solid: true, breakable: true, interact: true, hotbar: true },
+  [B.LAMP_ON]:     { name: 'Lit Lamp', solid: true, breakable: true, interact: true, light: 7 },
+  [B.DOOR_CLOSED]: { name: 'Oak Door', solid: true, breakable: true, interact: true, transparent: true, hotbar: true },
+  [B.DOOR_OPEN]:   { name: 'Open Door', solid: false, breakable: true, interact: true, transparent: true },
+  [B.ROOF_TILE]:   { name: 'Roof Tile', solid: true, breakable: true },
+  [B.IRON_BARS]:   { name: 'Fence', solid: true, breakable: true, transparent: true },
+  [B.WOOD_PLANK]:  { name: 'Planks', solid: true, breakable: true, hotbar: true },
+  [B.BOOKSHELF]:   { name: 'Bookshelf', solid: true, breakable: true },
+  [B.TNT]:         { name: 'TNT', solid: true, breakable: true, interact: true, hotbar: true },
+  [B.WATER]:       { name: 'Water', solid: false, breakable: false, transparent: true, liquid: true }
+};
+
+// Procedural 16x16 Pixel Art Texture Generator
+const textures = {};
+function generateTextures() {
+  const createTex = (id, drawFn) => {
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    const x = c.getContext('2d');
+    drawFn(x);
+    textures[id] = c;
+  };
+
+  const noise = (ctx, colors, density = 1) => {
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        if (Math.random() <= density) {
+          ctx.fillStyle = colors[Math.floor(Math.random() * colors.length)];
+          ctx.fillRect(x, y, 1, 1);
         }
+      }
+    }
+  };
 
-        class SeededRandom {
-            constructor(seed) {
-                this.seed = seed % 2147483647;
-                if (this.seed <= 0) this.seed += 2147483646;
-            }
-            next() {
-                this.seed = (this.seed * 16807) % 2147483647;
-                return (this.seed - 1) / 2147483646;
-            }
-            range(min, max) {
-                return min + this.next() * (max - min);
-            }
-            int(min, max) {
-                return Math.floor(this.range(min, max + 1));
-            }
-            pick(arr) {
-                return arr[Math.floor(this.next() * arr.length)];
-            }
+  createTex(B.DIRT, c => { noise(c, ['#79553a', '#68472e', '#866043', '#593d27']); });
+  createTex(B.GRASS, c => {
+    noise(c, ['#79553a', '#68472e', '#866043']);
+    noise(c, ['#528a36', '#63a341', '#44752b'], 1);
+    c.fillStyle = '#44752b';
+    for (let x = 0; x < 16; x++) {
+      const h = 3 + ((x * 7) % 3);
+      c.clearRect(x, h, 1, 16 - h);
+    }
+    const base = document.createElement('canvas');
+    base.width = 16; base.height = 16;
+    const bx = base.getContext('2d');
+    bx.drawImage(textures[B.DIRT], 0, 0);
+    bx.drawImage(c.canvas, 0, 0);
+    c.drawImage(base, 0, 0);
+  });
+  createTex(B.STONE, c => { noise(c, ['#7d7d7d', '#6e6e6e', '#8c8c8c', '#616161']); });
+  createTex(B.ASPHALT, c => { noise(c, ['#2b2d30', '#232528', '#33363a', '#1e2022']); });
+  createTex(B.ROAD_LINE, c => {
+    c.drawImage(textures[B.ASPHALT], 0, 0);
+    c.fillStyle = '#e6c229';
+    c.fillRect(2, 6, 12, 4);
+  });
+  createTex(B.SIDEWALK, c => {
+    noise(c, ['#b5b5b5', '#a8a8a8', '#c2c2c2']);
+    c.fillStyle = '#888';
+    c.fillRect(0, 0, 16, 1); c.fillRect(7, 0, 1, 16);
+  });
+  createTex(B.BRICK, c => {
+    c.fillStyle = '#b8b2a8'; c.fillRect(0, 0, 16, 16);
+    const brickCols = ['#9c4334', '#8a392b', '#ad4c3b'];
+    for (let row = 0; row < 4; row++) {
+      const off = (row % 2) * 4;
+      for (let col = -1; col < 3; col++) {
+        c.fillStyle = brickCols[(row + col + 4) % 3];
+        c.fillRect(col * 8 + off + 1, row * 4 + 1, 7, 3);
+      }
+    }
+  });
+  createTex(B.CONCRETE, c => { noise(c, ['#cfd2d6', '#c3c6ca', '#dadde0']); });
+  createTex(B.GLASS, c => {
+    c.fillStyle = 'rgba(180, 230, 255, 0.28)'; c.fillRect(0, 0, 16, 16);
+    c.strokeStyle = '#d8f3ff'; c.lineWidth = 1; c.strokeRect(0.5, 0.5, 15, 15);
+    c.fillStyle = 'rgba(255,255,255,0.65)';
+    c.fillRect(3, 3, 4, 1); c.fillRect(3, 4, 1, 3);
+    c.fillRect(10, 10, 3, 1);
+  });
+  createTex(B.OAK_LOG, c => {
+    for (let x = 0; x < 16; x++) {
+      c.fillStyle = x % 3 === 0 ? '#4d3a24' : '#634b30';
+      c.fillRect(x, 0, 1, 16);
+    }
+  });
+  createTex(B.LEAVES, c => {
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      if ((x + y) % 3 !== 0 || Math.random() > 0.4) {
+        c.fillStyle = ['#3a6e25', '#2d571c', '#498530'][Math.floor(Math.random() * 3)];
+        c.fillRect(x, y, 1, 1);
+      }
+    }
+  });
+  createTex(B.LAMP_POST, c => {
+    c.fillStyle = '#3c4045'; c.fillRect(6, 0, 4, 16);
+    c.fillStyle = '#565b61'; c.fillRect(7, 0, 1, 16);
+  });
+  createTex(B.LAMP_OFF, c => {
+    c.fillStyle = '#2b2d30'; c.fillRect(1, 1, 14, 14);
+    c.fillStyle = '#6e6552'; c.fillRect(3, 3, 10, 10);
+  });
+  createTex(B.LAMP_ON, c => {
+    c.fillStyle = '#2b2d30'; c.fillRect(1, 1, 14, 14);
+    c.fillStyle = '#fff5b8'; c.fillRect(3, 3, 10, 10);
+    c.fillStyle = '#ffffff'; c.fillRect(5, 5, 6, 6);
+  });
+  createTex(B.DOOR_CLOSED, c => {
+    c.fillStyle = '#7c5832'; c.fillRect(2, 0, 12, 16);
+    c.fillStyle = '#5c3f21'; c.fillRect(4, 2, 8, 5); c.fillRect(4, 9, 8, 5);
+    c.fillStyle = '#e0b83c'; c.fillRect(11, 8, 2, 2);
+  });
+  createTex(B.DOOR_OPEN, c => {
+    c.fillStyle = '#5c3f21'; c.fillRect(0, 0, 4, 16);
+    c.fillStyle = '#e0b83c'; c.fillRect(2, 8, 2, 2);
+  });
+  createTex(B.ROOF_TILE, c => {
+    noise(c, ['#4a3531', '#3b2926', '#59403b']);
+    c.fillStyle = '#291c1a'; c.fillRect(0, 7, 16, 1); c.fillRect(0, 15, 16, 1);
+  });
+  createTex(B.IRON_BARS, c => {
+    c.fillStyle = '#6c7278';
+    c.fillRect(2, 0, 2, 16); c.fillRect(7, 0, 2, 16); c.fillRect(12, 0, 2, 16);
+    c.fillRect(0, 4, 16, 2); c.fillRect(0, 11, 16, 2);
+  });
+  createTex(B.WOOD_PLANK, c => {
+    c.fillStyle = '#a37b49'; c.fillRect(0, 0, 16, 16);
+    c.fillStyle = '#876338';
+    for (let y = 0; y < 16; y += 4) c.fillRect(0, y, 16, 1);
+    c.fillRect(8, 0, 1, 4); c.fillRect(3, 4, 1, 4); c.fillRect(12, 8, 1, 4); c.fillRect(6, 12, 1, 4);
+  });
+  createTex(B.BOOKSHELF, c => {
+    c.drawImage(textures[B.WOOD_PLANK], 0, 0);
+    c.fillStyle = '#2b1e12'; c.fillRect(1, 2, 14, 5); c.fillRect(1, 9, 14, 5);
+    const cols = ['#b8332a', '#2a6fb8', '#388e3c', '#d4a024', '#8e388a'];
+    for (let i = 2; i < 14; i += 2) {
+      c.fillStyle = cols[(i * 3) % cols.length]; c.fillRect(i, 3, 2, 4);
+      c.fillStyle = cols[(i * 7) % cols.length]; c.fillRect(i, 10, 2, 4);
+    }
+  });
+  createTex(B.TNT, c => {
+    c.fillStyle = '#c9342b'; c.fillRect(0, 0, 16, 16);
+    c.fillStyle = '#eee'; c.fillRect(0, 5, 16, 6);
+    c.fillStyle = '#111';
+    c.fillRect(2, 6, 3, 1); c.fillRect(3, 6, 1, 4); // T
+    c.fillRect(7, 6, 1, 4); c.fillRect(8, 7, 1, 2); c.fillRect(9, 6, 1, 4); // N
+    c.fillRect(11, 6, 3, 1); c.fillRect(12, 6, 1, 4); // T
+  });
+  createTex(B.WATER, c => {
+    c.fillStyle = 'rgba(35, 115, 225, 0.65)'; c.fillRect(0, 0, 16, 16);
+    c.fillStyle = 'rgba(130, 195, 255, 0.4)'; c.fillRect(2, 3, 5, 2); c.fillRect(9, 10, 5, 2);
+  });
+}
+
+// World Storage & Deterministic Seeded Generation
+const world = new Map();
+const generatedChunks = new Set();
+const particles = [];
+const entities = []; // Cars & Citizens
+
+function hash(n) {
+  let x = Math.sin(n * 127.1 + 311.7) * 43758.5453123;
+  return x - Math.floor(x);
+}
+
+function getBlock(x, y) {
+  if (y < 0 || y >= WORLD_HEIGHT) return y >= WORLD_HEIGHT ? B.STONE : B.AIR;
+  const cx = Math.floor(x / CHUNK_WIDTH);
+  if (!generatedChunks.has(cx)) generateChunk(cx);
+  const key = `${x},${y}`;
+  return world.has(key) ? world.get(key) : B.AIR;
+}
+
+function setBlock(x, y, id) {
+  if (y < 0 || y >= WORLD_HEIGHT) return;
+  const key = `${x},${y}`;
+  if (id === B.AIR) world.delete(key);
+  else world.set(key, id);
+}
+
+function generateChunk(cx) {
+  generatedChunks.add(cx);
+  const startX = cx * CHUNK_WIDTH;
+  const biomeSeed = hash(cx);
+
+  // Underground base
+  for (let x = startX; x < startX + CHUNK_WIDTH; x++) {
+    for (let y = GROUND_Y + 1; y < WORLD_HEIGHT; y++) {
+      setBlock(x, y, y < GROUND_Y + 5 ? B.DIRT : B.STONE);
+    }
+  }
+
+  // Decide city district type for this chunk
+  if (biomeSeed < 0.22) {
+    // City Park & Fountain
+    for (let x = startX; x < startX + CHUNK_WIDTH; x++) setBlock(x, GROUND_Y, B.GRASS);
+    // Sidewalk edges
+    for (let i = 0; i < 3; i++) {
+      setBlock(startX + i, GROUND_Y, B.SIDEWALK);
+      setBlock(startX + CHUNK_WIDTH - 1 - i, GROUND_Y, B.SIDEWALK);
+    }
+    // Fountain in center
+    const mid = startX + 16;
+    for (let x = mid - 4; x <= mid + 4; x++) setBlock(x, GROUND_Y, B.STONE);
+    setBlock(mid - 4, GROUND_Y - 1, B.STONE);
+    setBlock(mid + 4, GROUND_Y - 1, B.STONE);
+    for (let x = mid - 3; x <= mid + 3; x++) setBlock(x, GROUND_Y - 1, B.WATER);
+    setBlock(mid, GROUND_Y - 2, B.STONE);
+    setBlock(mid, GROUND_Y - 3, B.WATER);
+
+    // Park Trees & Streetlamps
+    plantTree(startX + 6, GROUND_Y - 1);
+    plantTree(startX + 25, GROUND_Y - 1);
+    buildLamp(startX + 2, GROUND_Y - 1);
+    buildLamp(startX + 29, GROUND_Y - 1);
+  } else {
+    // Urban / Downtown District with Roads & Buildings
+    let cursor = startX;
+    // Left Road (6 blocks wide)
+    for (let i = 0; i < 6; i++, cursor++) {
+      setBlock(cursor, GROUND_Y, i === 2 || i === 3 ? B.ROAD_LINE : B.ASPHALT);
+    }
+    // Sidewalk
+    for (let i = 0; i < 3; i++, cursor++) setBlock(cursor, GROUND_Y, B.SIDEWALK);
+    buildLamp(cursor - 2, GROUND_Y - 1);
+
+    // Buildings in remaining space
+    const endBuild = startX + CHUNK_WIDTH - 3;
+    while (cursor < endBuild - 6) {
+      const bWidth = Math.min(endBuild - cursor, 7 + Math.floor(hash(cursor) * 7));
+      const floors = 2 + Math.floor(hash(cursor + 99) * 6);
+      const isSkyscraper = floors >= 5;
+      buildBuilding(cursor, GROUND_Y, bWidth, floors, isSkyscraper);
+      for (let x = cursor; x < cursor + bWidth; x++) setBlock(x, GROUND_Y, B.SIDEWALK);
+      cursor += bWidth + 1;
+      if (cursor <= endBuild) setBlock(cursor - 1, GROUND_Y, B.SIDEWALK);
+    }
+    while (cursor < startX + CHUNK_WIDTH) {
+      setBlock(cursor, GROUND_Y, B.SIDEWALK);
+      cursor++;
+    }
+  }
+
+  // Spawn NPCs & Vehicles in chunk
+  if (hash(cx * 3) > 0.35) {
+    entities.push({
+      type: 'citizen',
+      x: (startX + 10) * TILE, y: (GROUND_Y - 2) * TILE,
+      vx: (hash(cx + 1) > 0.5 ? 1 : -1) * 1.1, vy: 0,
+      w: 20, h: 54,
+      shirt: ['#d9534f', '#428bca', '#5cb85c', '#f0ad4e', '#9b59b6'][Math.floor(hash(cx * 7) * 5)],
+      timer: 120
+    });
+  }
+  if (biomeSeed >= 0.22 && hash(cx * 5) > 0.4) {
+    entities.push({
+      type: 'car',
+      x: (startX + 2) * TILE, y: (GROUND_Y - 1.5) * TILE,
+      vx: (hash(cx + 2) > 0.5 ? 1 : -1) * 3.2, vy: 0,
+      w: 76, h: 36,
+      color: ['#e74c3c', '#3498db', '#f1c40f', '#ecf0f1', '#2ecc71'][Math.floor(hash(cx * 11) * 5)]
+    });
+  }
+}
+
+function plantTree(x, y) {
+  const h = 4 + Math.floor(hash(x) * 2);
+  for (let i = 0; i < h; i++) setBlock(x, y - i, B.OAK_LOG);
+  for (let ly = y - h - 2; ly <= y - h + 1; ly++) {
+    for (let lx = x - 2; lx <= x + 2; lx++) {
+      if (Math.abs(lx - x) === 2 && Math.abs(ly - (y - h)) === 2) continue;
+      if (getBlock(lx, ly) === B.AIR) setBlock(lx, ly, B.LEAVES);
+    }
+  }
+}
+
+function buildLamp(x, y) {
+  setBlock(x, y, B.LAMP_POST);
+  setBlock(x, y - 1, B.LAMP_POST);
+  setBlock(x, y - 2, B.LAMP_POST);
+  setBlock(x, y - 3, B.LAMP_ON);
+}
+
+function buildBuilding(x, groundY, width, floors, isSkyscraper) {
+  const wallBlock = isSkyscraper ? B.CONCRETE : B.BRICK;
+  const floorHeight = 4;
+
+  for (let f = 0; f < floors; f++) {
+    const baseY = groundY - 1 - f * floorHeight;
+    for (let fy = 0; fy < floorHeight; fy++) {
+      const y = baseY - fy;
+      for (let bx = 0; bx < width; bx++) {
+        const wx = x + bx;
+        const isEdge = bx === 0 || bx === width - 1;
+        const isCeiling = fy === floorHeight - 1;
+
+        if (isCeiling) {
+          setBlock(wx, y, isSkyscraper ? B.CONCRETE : B.WOOD_PLANK);
+        } else if (isEdge) {
+          setBlock(wx, y, wallBlock);
+        } else {
+          // Interior & Windows
+          if (f === 0 && bx === Math.floor(width / 2) && fy < 2) {
+            setBlock(wx, y, fy === 0 ? B.DOOR_CLOSED : B.AIR);
+          } else if (fy === 1 || fy === 2) {
+            setBlock(wx, y, bx % 2 === 1 ? B.GLASS : wallBlock);
+          } else {
+            setBlock(wx, y, B.AIR);
+          }
         }
+      }
+    }
+    // Interior furnishing (Bookshelves & Ceiling Lamps)
+    if (width >= 7) {
+      setBlock(x + 1, baseY, B.BOOKSHELF);
+      setBlock(x + Math.floor(width / 2), baseY - 2, B.LAMP_ON);
+    }
+  }
 
-        // ==========================================
-        // PROCEDURAL PBR TEXTURES
-        // ==========================================
-        const Textures = {};
+  // Roof details
+  const roofY = groundY - 1 - floors * floorHeight;
+  for (let bx = 0; bx < width; bx++) {
+    setBlock(x + bx, roofY, isSkyscraper ? B.IRON_BARS : B.ROOF_TILE);
+  }
+}
 
-        function createCanvasTexture(width, height, drawFn, repeatX = 1, repeatY = 1) {
-            const canvas = document.createElement('canvas');
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext('2d');
-            drawFn(ctx, width, height);
-            const tex = new THREE.CanvasTexture(canvas);
-            tex.wrapS = THREE.RepeatWrapping;
-            tex.wrapT = THREE.RepeatWrapping;
-            tex.repeat.set(repeatX, repeatY);
-            tex.colorSpace = THREE.SRGBColorSpace;
-            return tex;
+// Player State
+const player = {
+  x: 10 * TILE, y: (GROUND_Y - 3) * TILE,
+  vx: 0, vy: 0, w: 20, h: 54,
+  onGround: false, facing: 1, walkAnim: 0
+};
+
+// Hotbar Setup
+const hotbarItems = Object.entries(BLOCK_DATA)
+  .filter(([_, d]) => d.hotbar)
+  .map(([id]) => Number(id));
+let selectedSlot = 0;
+
+function buildHotbar() {
+  hotbarEl.innerHTML = '';
+  hotbarItems.forEach((id, idx) => {
+    const slot = document.createElement('div');
+    slot.className = 'slot' + (idx === selectedSlot ? ' active' : '');
+    slot.title = BLOCK_DATA[id].name;
+    slot.onclick = () => { selectedSlot = idx; buildHotbar(); };
+    const c = document.createElement('canvas');
+    c.width = 16; c.height = 16;
+    c.getContext('2d').drawImage(textures[id], 0, 0);
+    const num = document.createElement('span');
+    num.textContent = idx + 1;
+    slot.append(num, c);
+    hotbarEl.appendChild(slot);
+  });
+}
+
+// Input Handling
+const keys = {};
+let mouse = { x: 0, y: 0, wx: 0, wy: 0 };
+let timeOfDay = 0.22; // 0.0 - 1.0 (0.25 = Noon, 0.75 = Midnight)
+
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code.startsWith('Digit')) {
+    const n = parseInt(e.code.replace('Digit', ''), 10) - 1;
+    if (n >= 0 && n < hotbarItems.length) { selectedSlot = n; buildHotbar(); }
+  }
+  if (e.code === 'KeyT') timeOfDay = (timeOfDay + 0.15) % 1;
+});
+window.addEventListener('keyup', e => keys[e.code] = false);
+window.addEventListener('wheel', e => {
+  selectedSlot = (selectedSlot + (e.deltaY > 0 ? 1 : -1) + hotbarItems.length) % hotbarItems.length;
+  buildHotbar();
+});
+window.addEventListener('mousemove', e => {
+  mouse.x = e.clientX; mouse.y = e.clientY;
+});
+window.addEventListener('contextmenu', e => e.preventDefault());
+
+canvas.addEventListener('mousedown', e => {
+  const bx = Math.floor(mouse.wx / TILE);
+  const by = Math.floor(mouse.wy / TILE);
+  const dist = Math.hypot((bx + 0.5) * TILE - (player.x + player.w / 2), (by + 0.5) * TILE - (player.y + player.h / 2));
+  if (dist > TILE * 6) return; // Reach limit
+
+  const target = getBlock(bx, by);
+  if (e.button === 0) {
+    // Interact or Break
+    if (target === B.DOOR_CLOSED) { setBlock(bx, by, B.DOOR_OPEN); return; }
+    if (target === B.DOOR_OPEN) { setBlock(bx, by, B.DOOR_CLOSED); return; }
+    if (target === B.LAMP_ON) { setBlock(bx, by, B.LAMP_OFF); return; }
+    if (target === B.LAMP_OFF) { setBlock(bx, by, B.LAMP_ON); return; }
+    if (target === B.TNT) { explode(bx, by, 4); return; }
+
+    if (BLOCK_DATA[target]?.breakable) {
+      spawnBlockParticles(bx, by, target);
+      setBlock(bx, by, B.AIR);
+    }
+  } else if (e.button === 2) {
+    // Place Block
+    if (target === B.AIR || target === B.WATER) {
+      const placeId = hotbarItems[selectedSlot];
+      // Prevent placing solid block inside player
+      const pRect = { l: player.x, r: player.x + player.w, t: player.y, b: player.y + player.h };
+      const bRect = { l: bx * TILE, r: (bx + 1) * TILE, t: by * TILE, b: (by + 1) * TILE };
+      const overlap = pRect.l < bRect.r && pRect.r > bRect.l && pRect.t < bRect.b && pRect.b > bRect.t;
+      if (!overlap || !BLOCK_DATA[placeId].solid) {
+        setBlock(bx, by, placeId);
+      }
+    }
+  }
+});
+
+function explode(cx, cy, radius) {
+  setBlock(cx, cy, B.AIR);
+  for (let dy = -radius; dy <= radius; dy++) {
+    for (let dx = -radius; dx <= radius; dx++) {
+      if (dx * dx + dy * dy <= radius * radius) {
+        const b = getBlock(cx + dx, cy + dy);
+        if (BLOCK_DATA[b]?.breakable) {
+          spawnBlockParticles(cx + dx, cy + dy, b, 3);
+          setBlock(cx + dx, cy + dy, B.AIR);
         }
+      }
+    }
+  }
+}
 
-        function initTextures() {
-            // Asphalt Texture
-            Textures.asphalt = createCanvasTexture(512, 512, (ctx, w, h) => {
-                ctx.fillStyle = '#26282c';
-                ctx.fillRect(0, 0, w, h);
-                for (let i = 0; i < 18000; i++) {
-                    const v = 30 + Math.random() * 25;
-                    ctx.fillStyle = `rgb(${v},${v},${v + 2})`;
-                    ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
-                }
-                // Subtle tire wear tracks
-                ctx.fillStyle = 'rgba(15, 15, 18, 0.25)';
-                ctx.fillRect(w * 0.2, 0, w * 0.15, h);
-                ctx.fillRect(w * 0.65, 0, w * 0.15, h);
-            }, 4, 4);
+function spawnBlockParticles(bx, by, blockId, count = 8) {
+  for (let i = 0; i < count; i++) {
+    particles.push({
+      x: (bx + 0.5) * TILE, y: (by + 0.5) * TILE,
+      vx: (Math.random() - 0.5) * 5, vy: -Math.random() * 4 - 1,
+      life: 25 + Math.random() * 15, blockId
+    });
+  }
+}
 
-            // Sidewalk Concrete Tiles
-            Textures.sidewalk = createCanvasTexture(256, 256, (ctx, w, h) => {
-                ctx.fillStyle = '#8c9096';
-                ctx.fillRect(0, 0, w, h);
-                for (let i = 0; i < 4000; i++) {
-                    const v = 125 + Math.random() * 30;
-                    ctx.fillStyle = `rgb(${v},${v},${v})`;
-                    ctx.fillRect(Math.random() * w, Math.random() * h, 2, 2);
-                }
-                ctx.strokeStyle = '#5c6066';
-                ctx.lineWidth = 3;
-                ctx.strokeRect(0, 0, w, h);
-                ctx.beginPath();
-                ctx.moveTo(w / 2, 0); ctx.lineTo(w / 2, h);
-                ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
-                ctx.stroke();
-            }, 16, 16);
+// Physics & Collision
+function moveEntity(ent, dt) {
+  ent.vy += 0.55; // Gravity
+  if (ent.vy > 14) ent.vy = 14;
 
-            // Building Facade Textures (Multiple Variants)
-            const facadeStyles = [
-                { wall: '#7a4b3a', frame: '#3a241c', glassLit: '#ffe89e', glassDark: '#1c2836', rows: 8, cols: 6 }, // Brick
-                { wall: '#384654', frame: '#1e262e', glassLit: '#d4f1ff', glassDark: '#121d26', rows: 12, cols: 8 }, // Modern Glass/Steel
-                { wall: '#b8b0a2', frame: '#6e685f', glassLit: '#fff0bd', glassDark: '#262b30', rows: 6, cols: 5 }, // Limestone
-                { wall: '#4e5257', frame: '#292b2e', glassLit: '#ffdfa0', glassDark: '#181c20', rows: 10, cols: 6 }  // Concrete Brutalist
-            ];
+  // Horizontal
+  ent.x += ent.vx;
+  if (checkCollision(ent)) {
+    ent.x -= ent.vx;
+    if (ent.type === 'citizen' || ent.type === 'car') ent.vx *= -1;
+    else ent.vx = 0;
+  }
 
-            Textures.facades = facadeStyles.map(style => {
-                const diffuse = createCanvasTexture(512, 512, (ctx, w, h) => {
-                    ctx.fillStyle = style.wall;
-                    ctx.fillRect(0, 0, w, h);
-                    // Noise
-                    for (let i = 0; i < 6000; i++) {
-                        ctx.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.06)';
-                        ctx.fillRect(Math.random() * w, Math.random() * h, 3, 3);
-                    }
-                    const padX = w / style.cols;
-                    const padY = h / style.rows;
-                    for (let r = 0; r < style.rows; r++) {
-                        for (let c = 0; c < style.cols; c++) {
-                            const wx = c * padX + padX * 0.18;
-                            const wy = r * padY + padY * 0.18;
-                            const ww = padX * 0.64;
-                            const wh = padY * 0.64;
+  // Vertical
+  ent.y += ent.vy;
+  ent.onGround = false;
+  if (checkCollision(ent)) {
+    if (ent.vy > 0) ent.onGround = true;
+    ent.y -= ent.vy;
+    ent.vy = 0;
+  }
+}
 
-                            ctx.fillStyle = style.frame;
-                            ctx.fillRect(wx - 2, wy - 2, ww + 4, wh + 4);
+function checkCollision(ent) {
+  const left = Math.floor(ent.x / TILE);
+  const right = Math.floor((ent.x + ent.w - 0.1) / TILE);
+  const top = Math.floor(ent.y / TILE);
+  const bottom = Math.floor((ent.y + ent.h - 0.1) / TILE);
 
-                            const isLit = Math.random() > 0.68;
-                            ctx.fillStyle = isLit ? style.glassLit : style.glassDark;
-                            ctx.fillRect(wx, wy, ww, wh);
+  for (let y = top; y <= bottom; y++) {
+    for (let x = left; x <= right; x++) {
+      if (BLOCK_DATA[getBlock(x, y)]?.solid) return true;
+    }
+  }
+  return false;
+}
 
-                            // Window blinds / mullions
-                            ctx.fillStyle = 'rgba(0,0,0,0.25)';
-                            ctx.fillRect(wx + ww / 2 - 1, wy, 2, wh);
-                            if (isLit && Math.random() > 0.5) {
-                                ctx.fillRect(wx, wy, ww, wh * 0.4);
-                            }
-                        }
-                    }
-                });
+// Game Loop Update
+function update() {
+  timeOfDay = (timeOfDay + 0.00012) % 1;
 
-                const emissive = createCanvasTexture(512, 512, (ctx, w, h) => {
-                    ctx.fillStyle = '#000000';
-                    ctx.fillRect(0, 0, w, h);
-                    const padX = w / style.cols;
-                    const padY = h / style.rows;
-                    const rand = new SeededRandom(style.rows * 100 + style.cols);
-                    for (let r = 0; r < style.rows; r++) {
-                        for (let c = 0; c < style.cols; c++) {
-                            const wx = c * padX + padX * 0.18;
-                            const wy = r * padY + padY * 0.18;
-                            const ww = padX * 0.64;
-                            const wh = padY * 0.64;
-                            if (rand.next() > 0.68) {
-                                ctx.fillStyle = style.glassLit;
-                                ctx.fillRect(wx, wy, ww, wh);
-                            }
-                        }
-                    }
-                });
+  // Player controls
+  const speed = 4.2;
+  if (keys['KeyA'] || keys['ArrowLeft']) { player.vx = -speed; player.facing = -1; }
+  else if (keys['KeyD'] || keys['ArrowRight']) { player.vx = speed; player.facing = 1; }
+  else player.vx *= 0.75;
 
-                return { diffuse, emissive };
-            });
+  if ((keys['Space'] || keys['KeyW'] || keys['ArrowUp']) && player.onGround) {
+    player.vy = -10.5;
+  }
 
-            // Grass Texture for Parks
-            Textures.grass = createCanvasTexture(256, 256, (ctx, w, h) => {
-                ctx.fillStyle = '#365928';
-                ctx.fillRect(0, 0, w, h);
-                for (let i = 0; i < 8000; i++) {
-                    ctx.fillStyle = Math.random() > 0.5 ? '#436e32' : '#2a471e';
-                    ctx.fillRect(Math.random() * w, Math.random() * h, 2, 4);
-                }
-            }, 8, 8);
+  moveEntity(player);
+  if (Math.abs(player.vx) > 0.4 && player.onGround) player.walkAnim += 0.22;
+  else player.walkAnim = 0;
+
+  // Update NPCs & Cars
+  entities.forEach(e => {
+    if (Math.abs(e.x - player.x) > canvas.width * 1.5) return;
+    if (e.type === 'citizen') {
+      e.timer--;
+      if (e.timer <= 0) {
+        e.timer = 90 + Math.random() * 150;
+        e.vx = (Math.random() - 0.5) * 2.2;
+      }
+    }
+    moveEntity(e);
+  });
+
+  // Update Particles
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += 0.3; p.life--;
+    if (p.life <= 0) particles.splice(i, 1);
+  }
+
+  const bx = Math.floor(player.x / TILE);
+  const period = timeOfDay < 0.5 ? 'Day' : (timeOfDay < 0.6 ? 'Sunset' : 'Night');
+  coordsEl.textContent = `X: ${bx} | Altitude: ${GROUND_Y - Math.floor(player.y / TILE)} | Time: ${period}`;
+}
+
+// Rendering
+function render() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  ctx.imageSmoothingEnabled = false;
+
+  const camX = Math.floor(player.x + player.w / 2 - canvas.width / 2);
+  const camY = Math.floor(player.y + player.h / 2 - canvas.height / 2 - 40);
+  mouse.wx = mouse.x + camX;
+  mouse.wy = mouse.y + camY;
+
+  // Dynamic Sky Color
+  const sunAngle = timeOfDay * Math.PI * 2;
+  const daylight = Math.max(0.15, Math.sin(sunAngle) * 0.5 + 0.55);
+  const r = Math.floor(20 + 105 * daylight);
+  const g = Math.floor(25 + 165 * daylight);
+  const b = Math.floor(55 + 200 * daylight);
+  ctx.fillStyle = `rgb(${r},${g},${b})`;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Sun & Moon
+  const skyCenterX = canvas.width / 2;
+  const skyCenterY = canvas.height * 0.65;
+  const orbitR = Math.min(canvas.width, canvas.height) * 0.45;
+  const sunX = skyCenterX + Math.cos(sunAngle - Math.PI) * orbitR;
+  const sunY = skyCenterY + Math.sin(sunAngle - Math.PI) * orbitR;
+  ctx.fillStyle = '#fff59d';
+  ctx.fillRect(sunX - 24, sunY - 24, 48, 48);
+
+  const moonX = skyCenterX + Math.cos(sunAngle) * orbitR;
+  const moonY = skyCenterY + Math.sin(sunAngle) * orbitR;
+  ctx.fillStyle = '#e0e6ed';
+  ctx.fillRect(moonX - 18, moonY - 18, 36, 36);
+
+  // Parallax Distant City Skyline
+  ctx.fillStyle = `rgba(${Math.floor(r*0.55)}, ${Math.floor(g*0.55)}, ${Math.floor(b*0.65)}, 0.65)`;
+  const bgStep = 64;
+  const startBg = Math.floor((camX * 0.25) / bgStep) - 2;
+  for (let i = startBg; i < startBg + canvas.width / bgStep + 5; i++) {
+    const h = 90 + Math.floor(hash(i * 19) * 180);
+    const sx = i * bgStep - camX * 0.25;
+    ctx.fillRect(sx, canvas.height - h, bgStep - 4, h);
+  }
+
+  // Visible World Tiles
+  const startCol = Math.floor(camX / TILE) - 1;
+  const endCol = startCol + Math.ceil(canvas.width / TILE) + 3;
+  const startRow = Math.max(0, Math.floor(camY / TILE) - 1);
+  const endRow = Math.min(WORLD_HEIGHT - 1, startRow + Math.ceil(canvas.height / TILE) + 3);
+
+  const lights = [];
+
+  for (let y = startRow; y <= endRow; y++) {
+    for (let x = startCol; x <= endCol; x++) {
+      const id = getBlock(x, y);
+      if (id !== B.AIR && textures[id]) {
+        ctx.drawImage(textures[id], x * TILE - camX, y * TILE - camY, TILE, TILE);
+        if (BLOCK_DATA[id].light) {
+          lights.push({ x: (x + 0.5) * TILE - camX, y: (y + 0.5) * TILE - camY, r: BLOCK_DATA[id].light * TILE });
         }
-
-        // ==========================================
-        // SHARED GEOMETRIES & MATERIALS
-        // ==========================================
-        const Shared = {};
-
-        function initSharedAssets() {
-            Shared.boxGeo = new THREE.BoxGeometry(1, 1, 1);
-            Shared.cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
-            Shared.sphereGeo = new THREE.SphereGeometry(0.5, 12, 12);
-
-            Shared.roadMat = new THREE.MeshStandardMaterial({ map: Textures.asphalt, roughness: 0.85, metalness: 0.1 });
-            Shared.sidewalkMat = new THREE.MeshStandardMaterial({ map: Textures.sidewalk, roughness: 0.9 });
-            Shared.grassMat = new THREE.MeshStandardMaterial({ map: Textures.grass, roughness: 0.95 });
-            Shared.curbMat = new THREE.MeshStandardMaterial({ color: 0x6b7075, roughness: 0.8 });
-            Shared.lineWhiteMat = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.6 });
-            Shared.lineYellowMat = new THREE.MeshStandardMaterial({ color: 0xe6b800, roughness: 0.6 });
-            Shared.metalDarkMat = new THREE.MeshStandardMaterial({ color: 0x22252a, roughness: 0.4, metalness: 0.8 });
-            Shared.woodMat = new THREE.MeshStandardMaterial({ color: 0x6e472b, roughness: 0.85 });
-            Shared.foliageMat = new THREE.MeshStandardMaterial({ color: 0x2d5a27, roughness: 0.9 });
-            Shared.trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3525, roughness: 0.95 });
-
-            Shared.streetLampBulbMat = new THREE.MeshStandardMaterial({
-                color: 0xfffae0,
-                emissive: 0xffd27d,
-                emissiveIntensity: 1.5
-            });
-
-            Shared.buildingMats = Textures.facades.map(f => new THREE.MeshStandardMaterial({
-                map: f.diffuse,
-                emissiveMap: f.emissive,
-                emissive: new THREE.Color(0xffdfa0),
-                emissiveIntensity: 0.0,
-                roughness: 0.65,
-                metalness: 0.15
-            }));
-        }
-
-        // ==========================================
-        // SCENE, RENDERER, LIGHTING & AUDIO
-        // ==========================================
-        const scene = new THREE.Scene();
-        scene.fog = new THREE.FogExp2(0x87CEEB, 0.0085);
-
-        const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 260);
-        const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-        renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        renderer.toneMapping = THREE.ACESFilmicToneMapping;
-        renderer.toneMappingExposure = 1.05;
-        document.body.appendChild(renderer.domElement);
-
-        // Lighting
-        const ambientLight = new THREE.HemisphereLight(0xddeeff, 0x333840, 0.65);
-        scene.add(ambientLight);
-
-        const sunLight = new THREE.DirectionalLight(0xfff5e0, 1.8);
-        sunLight.castShadow = true;
-        sunLight.shadow.mapSize.width = 2048;
-        sunLight.shadow.mapSize.height = 2048;
-        sunLight.shadow.camera.near = 10;
-        sunLight.shadow.camera.far = 220;
-        const shadowD = 75;
-        sunLight.shadow.camera.left = -shadowD;
-        sunLight.shadow.camera.right = shadowD;
-        sunLight.shadow.camera.top = shadowD;
-        sunLight.shadow.camera.bottom = -shadowD;
-        sunLight.shadow.bias = -0.0005;
-        scene.add(sunLight);
-        scene.add(sunLight.target);
-
-        // Player Flashlight
-        const flashlight = new THREE.SpotLight(0xffffff, 0, 45, Math.PI / 5, 0.45, 1.2);
-        flashlight.position.set(0.2, -0.1, 0);
-        flashlight.target.position.set(0, -0.1, -5);
-        camera.add(flashlight);
-        camera.add(flashlight.target);
-        scene.add(camera);
-        let flashlightOn = false;
-
-        // Web Audio API Synthesizer for Sound Effects
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        function playSound(type) {
-            if (audioCtx.state === 'suspended') audioCtx.resume();
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            const now = audioCtx.currentTime;
-
-            if (type === 'door') {
-                osc.type = 'triangle';
-                osc.frequency.setValueAtTime(140, now);
-                osc.frequency.exponentialRampToValueAtTime(75, now + 0.18);
-                gain.gain.setValueAtTime(0.2, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
-                osc.start(now);
-                osc.stop(now + 0.19);
-            } else if (type === 'vending') {
-                osc.type = 'sine';
-                osc.frequency.setValueAtTime(520, now);
-                osc.frequency.setValueAtTime(780, now + 0.08);
-                gain.gain.setValueAtTime(0.15, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
-                osc.start(now);
-                osc.stop(now + 0.26);
-            } else if (type === 'hydrant') {
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(220, now);
-                osc.frequency.linearRampToValueAtTime(440, now + 0.3);
-                gain.gain.setValueAtTime(0.15, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
-                osc.start(now);
-                osc.stop(now + 0.33);
-            } else if (type === 'switch') {
-                osc.type = 'square';
-                osc.frequency.setValueAtTime(800, now);
-                gain.gain.setValueAtTime(0.08, now);
-                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
-                osc.start(now);
-                osc.stop(now + 0.06);
-            }
-        }
-
-        // ==========================================
-        // WORLD STATE & INTERACTABLES
-        // ==========================================
-        initTextures();
-        initSharedAssets();
-
-        const loadedChunks = new Map();
-        const colliders = []; // Array of { minX, maxX, minY, maxY, minZ, maxZ, chunkKey, id }
-        const interactables = []; // Array of { mesh, prompt, onInteract, chunkKey }
-        const activeParticles = []; // Water spray, steam, etc.
-        const dynamicCars = [];
-
-        let sodaCount = 0;
-        let timeOfDay = 11.5; // 0 to 24 hours
-        let isNight = false;
-
-        // Spawn Traffic Cars
-        function initTraffic() {
-            const carColors = [0xd9383a, 0x2b6cb0, 0x2f855a, 0xd69e2e, 0xedf2f7, 0x2d3748, 0x805ad5];
-            for (let i = 0; i < 16; i++) {
-                const carGroup = new THREE.Group();
-                const color = carColors[i % carColors.length];
-                const bodyMat = new THREE.MeshStandardMaterial({ color, roughness: 0.3, metalness: 0.6 });
-
-                // Chassis
-                const chassis = new THREE.Mesh(Shared.boxGeo, bodyMat);
-                chassis.scale.set(2.1, 0.75, 4.4);
-                chassis.position.y = 0.65;
-                chassis.castShadow = true;
-                carGroup.add(chassis);
-
-                // Cabin
-                const cabin = new THREE.Mesh(Shared.boxGeo, bodyMat);
-                cabin.scale.set(1.75, 0.65, 2.3);
-                cabin.position.set(0, 1.3, -0.2);
-                cabin.castShadow = true;
-                carGroup.add(cabin);
-
-                // Headlights
-                const hlMat = new THREE.MeshBasicMaterial({ color: 0xffffcc });
-                const hl1 = new THREE.Mesh(Shared.boxGeo, hlMat);
-                hl1.scale.set(0.35, 0.2, 0.1);
-                hl1.position.set(-0.7, 0.7, 2.21);
-                const hl2 = hl1.clone();
-                hl2.position.x = 0.7;
-                carGroup.add(hl1, hl2);
-
-                // Taillights
-                const tlMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
-                const tl1 = new THREE.Mesh(Shared.boxGeo, tlMat);
-                tl1.scale.set(0.4, 0.2, 0.1);
-                tl1.position.set(-0.7, 0.75, -2.21);
-                const tl2 = tl1.clone();
-                tl2.position.x = 0.7;
-                carGroup.add(tl1, tl2);
-
-                // Wheels
-                const wheelGeo = new THREE.CylinderGeometry(0.38, 0.38, 0.25, 12);
-                wheelGeo.rotateZ(Math.PI / 2);
-                const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9 });
-                [[-1.05, 0.38, 1.3], [1.05, 0.38, 1.3], [-1.05, 0.38, -1.3], [1.05, 0.38, -1.3]].forEach(pos => {
-                    const w = new THREE.Mesh(wheelGeo, wheelMat);
-                    w.position.set(...pos);
-                    carGroup.add(w);
-                });
-
-                const axis = i % 2 === 0 ? 'x' : 'z';
-                const dir = i % 4 < 2 ? 1 : -1;
-                const laneOffset = dir * 3.2;
-                const gridLine = (Math.floor(i / 4) - 1) * CHUNK_SIZE;
-
-                if (axis === 'x') {
-                    carGroup.position.set((Math.random() - 0.5) * 200, 0, gridLine + laneOffset);
-                    carGroup.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-                } else {
-                    carGroup.position.set(gridLine - laneOffset, 0, (Math.random() - 0.5) * 200);
-                    carGroup.rotation.y = dir > 0 ? 0 : Math.PI;
-                }
-
-                scene.add(carGroup);
-                dynamicCars.push({
-                    mesh: carGroup,
-                    axis,
-                    dir,
-                    speed: 11 + Math.random() * 6,
-                    baseSpeed: 11 + Math.random() * 6
-                });
-            }
-        }
-        initTraffic();
-
-        // ==========================================
-        // CHUNK GENERATION SYSTEM
-        // ==========================================
-        function addBoxCollider(chunkKey, x, y, z, w, h, d, id = null) {
-            const c = {
-                minX: x - w / 2, maxX: x + w / 2,
-                minY: y - h / 2, maxY: y + h / 2,
-                minZ: z - d / 2, maxZ: z + d / 2,
-                chunkKey,
-                id
-            };
-            colliders.push(c);
-            return c;
-        }
-
-        function generateChunk(cx, cz) {
-            const key = `${cx},${cz}`;
-            if (loadedChunks.has(key)) return;
-
-            const group = new THREE.Group();
-            const baseX = cx * CHUNK_SIZE;
-            const baseZ = cz * CHUNK_SIZE;
-            group.position.set(baseX, 0, baseZ);
-
-            const seed = Math.floor(hash2D(cx, cz) * 1000000);
-            const rand = new SeededRandom(seed);
-
-            // 1. Road Base (Covers entire chunk at y = 0)
-            const road = new THREE.Mesh(new THREE.PlaneGeometry(CHUNK_SIZE, CHUNK_SIZE), Shared.roadMat);
-            road.rotation.x = -Math.PI / 2;
-            road.receiveShadow = true;
-            group.add(road);
-
-            // Road Markings (Dashed center lines & crosswalks)
-            const halfC = CHUNK_SIZE / 2;
-            const innerStart = ROAD_WIDTH / 2;
-            const blockSpan = CHUNK_SIZE - ROAD_WIDTH;
-
-            // Yellow center dashes along perimeter roads
-            for (let d = -halfC + ROAD_WIDTH; d < halfC - ROAD_WIDTH; d += 5) {
-                const dash1 = new THREE.Mesh(Shared.boxGeo, Shared.lineYellowMat);
-                dash1.scale.set(0.18, 0.02, 2.4);
-                dash1.position.set(-halfC, 0.01, d + 2.5);
-                group.add(dash1);
-
-                const dash2 = new THREE.Mesh(Shared.boxGeo, Shared.lineYellowMat);
-                dash2.scale.set(2.4, 0.02, 0.18);
-                dash2.position.set(d + 2.5, 0.01, -halfC);
-                group.add(dash2);
-            }
-
-            // Crosswalks at intersections
-            for (let stripe = -ROAD_WIDTH / 2 + 1.2; stripe <= ROAD_WIDTH / 2 - 1.2; stripe += 1.6) {
-                const cw1 = new THREE.Mesh(Shared.boxGeo, Shared.lineWhiteMat);
-                cw1.scale.set(0.7, 0.02, 3.2);
-                cw1.position.set(stripe, 0.01, -halfC + ROAD_WIDTH / 2 + 2);
-                group.add(cw1);
-
-                const cw2 = new THREE.Mesh(Shared.boxGeo, Shared.lineWhiteMat);
-                cw2.scale.set(3.2, 0.02, 0.7);
-                cw2.position.set(-halfC + ROAD_WIDTH / 2 + 2, 0.01, stripe);
-                group.add(cw2);
-            }
-
-            // 2. Sidewalk Island
-            const sidewalkSize = CHUNK_SIZE - ROAD_WIDTH;
-            const sidewalk = new THREE.Mesh(Shared.boxGeo, Shared.sidewalkMat);
-            sidewalk.scale.set(sidewalkSize, 0.22, sidewalkSize);
-            sidewalk.position.set(0, 0.11, 0);
-            sidewalk.receiveShadow = true;
-            group.add(sidewalk);
-
-            // 3. Block Zone Type (Park vs Urban Buildings)
-            const isPark = (cx !== 0 || cz !== 0) && rand.next() < 0.22;
-            const buildableSize = sidewalkSize - SIDEWALK_WIDTH * 2;
-
-            if (isPark) {
-                // Grass Lawn
-                const lawn = new THREE.Mesh(Shared.boxGeo, Shared.grassMat);
-                lawn.scale.set(buildableSize, 0.08, buildableSize);
-                lawn.position.set(0, 0.25, 0);
-                lawn.receiveShadow = true;
-                group.add(lawn);
-
-                // Central Fountain
-                const fountainBase = new THREE.Mesh(Shared.cylGeo, Shared.curbMat);
-                fountainBase.scale.set(8, 0.7, 8);
-                fountainBase.position.set(0, 0.55, 0);
-                fountainBase.castShadow = true;
-                fountainBase.receiveShadow = true;
-                group.add(fountainBase);
-                addBoxCollider(key, baseX, 0.55, baseZ, 7.2, 0.7, 7.2);
-
-                const waterMat = new THREE.MeshStandardMaterial({ color: 0x2b8cbe, roughness: 0.1, metalness: 0.2 });
-                const water = new THREE.Mesh(Shared.cylGeo, waterMat);
-                water.scale.set(7.2, 0.65, 7.2);
-                water.position.set(0, 0.6, 0);
-                group.add(water);
-
-                const pillar = new THREE.Mesh(Shared.cylGeo, Shared.curbMat);
-                pillar.scale.set(1.4, 2.2, 1.4);
-                pillar.position.set(0, 1.3, 0);
-                group.add(pillar);
-
-                // Park Trees & Benches
-                for (let t = 0; t < 14; t++) {
-                    const tx = rand.range(-buildableSize * 0.42, buildableSize * 0.42);
-                    const tz = rand.range(-buildableSize * 0.42, buildableSize * 0.42);
-                    if (Math.hypot(tx, tz) < 7) continue;
-                    createTree(group, key, baseX, baseZ, tx, tz, rand);
-                }
-
-                // Park Benches
-                [[0, 6.5, 0], [0, -6.5, Math.PI], [6.5, 0, Math.PI / 2], [-6.5, 0, -Math.PI / 2]].forEach(([bx, bz, rot]) => {
-                    createBench(group, key, baseX, baseZ, bx, bz, rot);
-                });
-
-            } else {
-                // Urban Quadrant Subdivision (2x2 lots per block)
-                const lotSize = buildableSize / 2 - 1.2;
-                const offsets = [-buildableSize / 4, buildableSize / 4];
-
-                offsets.forEach((ox, ix) => {
-                    offsets.forEach((oz, iz) => {
-                        const bWidth = lotSize * rand.range(0.82, 0.98);
-                        const bDepth = lotSize * rand.range(0.82, 0.98);
-                        const floors = rand.int(3, 16);
-                        const bHeight = floors * 3.6;
-                        const styleIdx = rand.int(0, Shared.buildingMats.length - 1);
-
-                        const bMesh = new THREE.Mesh(Shared.boxGeo, Shared.buildingMats[styleIdx]);
-                        bMesh.scale.set(bWidth, bHeight, bDepth);
-                        bMesh.position.set(ox, 0.22 + bHeight / 2, oz);
-                        bMesh.castShadow = true;
-                        bMesh.receiveShadow = true;
-                        group.add(bMesh);
-
-                        // Roof Parapet & HVAC Unit
-                        const roofTrim = new THREE.Mesh(Shared.boxGeo, Shared.curbMat);
-                        roofTrim.scale.set(bWidth + 0.4, 0.5, bDepth + 0.4);
-                        roofTrim.position.set(ox, 0.22 + bHeight + 0.25, oz);
-                        group.add(roofTrim);
-
-                        if (rand.next() > 0.3) {
-                            const hvac = new THREE.Mesh(Shared.boxGeo, Shared.metalDarkMat);
-                            hvac.scale.set(2.4, 1.4, 1.8);
-                            hvac.position.set(ox + rand.range(-2, 2), 0.22 + bHeight + 0.9, oz + rand.range(-2, 2));
-                            group.add(hvac);
-                        }
-
-                        // Determine which face looks toward the street for an interactive storefront/door
-                        const faceDirX = ix === 0 ? -1 : 1;
-                        const doorZ = oz;
-                        const doorX = ox + faceDirX * (bWidth / 2);
-
-                        // Storefront Awning
-                        const awningColors = [0xb83232, 0x2b6cb0, 0x2f855a, 0xd69e2e];
-                        const awningMat = new THREE.MeshStandardMaterial({ color: rand.pick(awningColors), roughness: 0.7 });
-                        const awning = new THREE.Mesh(Shared.boxGeo, awningMat);
-                        awning.scale.set(1.4, 0.4, 3.6);
-                        awning.position.set(doorX + faceDirX * 0.65, 3.1, doorZ);
-                        awning.castShadow = true;
-                        group.add(awning);
-
-                        // Interactive Building Door
-                        const doorPivot = new THREE.Group();
-                        doorPivot.position.set(doorX + faceDirX * 0.06, 0.22, doorZ - 0.65);
-
-                        const doorMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.5 });
-                        const doorMesh = new THREE.Mesh(Shared.boxGeo, doorMat);
-                        doorMesh.scale.set(0.14, 2.4, 1.3);
-                        doorMesh.position.set(0, 1.2, 0.65);
-                        doorPivot.add(doorMesh);
-
-                        // Door Handle
-                        const handle = new THREE.Mesh(Shared.boxGeo, Shared.lineYellowMat);
-                        handle.scale.set(0.22, 0.15, 0.15);
-                        handle.position.set(0, 1.1, 1.15);
-                        doorPivot.add(handle);
-                        group.add(doorPivot);
-
-                        // Split building collider slightly or solid box with interactive door state
-                        const bCollider = addBoxCollider(key, baseX + ox, 0.22 + bHeight / 2, baseZ + oz, bWidth, bHeight, bDepth);
-
-                        let doorOpen = false;
-                        interactables.push({
-                            mesh: doorMesh,
-                            prompt: '[E] Open / Close Door',
-                            chunkKey: key,
-                            onInteract: () => {
-                                doorOpen = !doorOpen;
-                                playSound('door');
-                                doorPivot.rotation.y = doorOpen ? (faceDirX * Math.PI * 0.48) : 0;
-                            }
-                        });
-                    });
-                });
-            }
-
-            // 4. Street Furniture & Interactive Props along Sidewalk Perimeter
-            const swEdge = sidewalkSize / 2 - 0.9;
-            const cornerPositions = [
-                [-swEdge, -swEdge], [swEdge, -swEdge],
-                [-swEdge, swEdge], [swEdge, swEdge]
-            ];
-
-            cornerPositions.forEach(([lx, lz], idx) => {
-                // Street Lamp at every corner
-                createStreetLamp(group, key, baseX, baseZ, lx, lz, idx);
-
-                // Fire Hydrant on opposite corners
-                if (idx === 0 || idx === 3) {
-                    const hx = lx + (lx < 0 ? 2.2 : -2.2);
-                    createFireHydrant(group, key, baseX, baseZ, hx, lz);
-                }
-
-                // Traffic Light on corner 1
-                if (idx === 1) {
-                    createTrafficLight(group, lx - 1.5, lz);
-                }
-            });
-
-            // Mid-block Props (Vending Machines, Benches, Trash Cans, Trees)
-            const midPositions = [
-                [0, -swEdge, 0],
-                [0, swEdge, Math.PI],
-                [-swEdge, 0, Math.PI / 2],
-                [swEdge, 0, -Math.PI / 2]
-            ];
-
-            midPositions.forEach(([mx, mz, rot]) => {
-                const roll = rand.next();
-                if (roll < 0.35) {
-                    createVendingMachine(group, key, baseX, baseZ, mx, mz, rot);
-                } else if (roll < 0.7) {
-                    createBench(group, key, baseX, baseZ, mx, mz, rot);
-                } else {
-                    createTree(group, key, baseX, baseZ, mx, mz, rand);
-                }
-            });
-
-            scene.add(group);
-            loadedChunks.set(key, { group, cx, cz });
-        }
-
-        // ==========================================
-        // PROP BUILDERS (INTERACTIVE & DETAILED)
-        // ==========================================
-        function createStreetLamp(group, chunkKey, baseX, baseZ, x, z, idx) {
-            const pole = new THREE.Mesh(Shared.cylGeo, Shared.metalDarkMat);
-            pole.scale.set(0.18, 6.2, 0.18);
-            pole.position.set(x, 3.3, z);
-            pole.castShadow = true;
-            group.add(pole);
-
-            const arm = new THREE.Mesh(Shared.boxGeo, Shared.metalDarkMat);
-            const armDir = x < 0 ? -1 : 1;
-            arm.scale.set(1.6, 0.12, 0.12);
-            arm.position.set(x + armDir * 0.7, 6.3, z);
-            group.add(arm);
-
-            const bulbMat = Shared.streetLampBulbMat.clone();
-            const bulb = new THREE.Mesh(Shared.boxGeo, bulbMat);
-            bulb.scale.set(0.55, 0.15, 0.3);
-            bulb.position.set(x + armDir * 1.3, 6.2, z);
-            group.add(bulb);
-
-            // Add real PointLight to 1 lamp per chunk for performance + ambiance
-            let pointLight = null;
-            if (idx === 0) {
-                pointLight = new THREE.PointLight(0xffcf75, 0, 26, 1.5);
-                pointLight.position.set(x + armDir * 1.3, 5.8, z);
-                group.add(pointLight);
-            }
-
-            addBoxCollider(chunkKey, baseX + x, 3.3, baseZ + z, 0.35, 6.2, 0.35);
-
-            let lampEnabled = true;
-            interactables.push({
-                mesh: pole,
-                prompt: '[E] Toggle Streetlamp',
-                chunkKey,
-                onInteract: () => {
-                    lampEnabled = !lampEnabled;
-                    playSound('switch');
-                    bulbMat.emissiveIntensity = lampEnabled ? 1.5 : 0.0;
-                    if (pointLight) pointLight.intensity = (lampEnabled && isNight) ? 18 : 0;
-                }
-            });
-        }
-
-        function createVendingMachine(group, chunkKey, baseX, baseZ, x, z, rotY) {
-            const vmGroup = new THREE.Group();
-            vmGroup.position.set(x, 0.22, z);
-            vmGroup.rotation.y = rotY;
-
-            const bodyMat = new THREE.MeshStandardMaterial({ color: 0xc53030, roughness: 0.35, metalness: 0.3 });
-            const body = new THREE.Mesh(Shared.boxGeo, bodyMat);
-            body.scale.set(1.3, 2.2, 0.9);
-            body.position.y = 1.1;
-            body.castShadow = true;
-            vmGroup.add(body);
-
-            const screenMat = new THREE.MeshStandardMaterial({
-                color: 0xe6fffa,
-                emissive: 0x38b2ac,
-                emissiveIntensity: 0.8
-            });
-            const screen = new THREE.Mesh(Shared.boxGeo, screenMat);
-            screen.scale.set(0.95, 1.2, 0.06);
-            screen.position.set(0, 1.3, 0.44);
-            vmGroup.add(screen);
-
-            group.add(vmGroup);
-            addBoxCollider(chunkKey, baseX + x, 1.3, baseZ + z, 1.3, 2.2, 1.3);
-
-            interactables.push({
-                mesh: body,
-                prompt: '[E] Buy Cold Soda',
-                chunkKey,
-                onInteract: () => {
-                    sodaCount++;
-                    document.getElementById('soda-display').textContent = sodaCount;
-                    playSound('vending');
-                    // Flash screen
-                    screenMat.emissiveIntensity = 2.5;
-                    setTimeout(() => { screenMat.emissiveIntensity = 0.8; }, 200);
-                }
-            });
-        }
-
-        function createFireHydrant(group, chunkKey, baseX, baseZ, x, z) {
-            const hydMat = new THREE.MeshStandardMaterial({ color: 0xe53e3e, roughness: 0.4, metalness: 0.4 });
-            const hyd = new THREE.Mesh(Shared.cylGeo, hydMat);
-            hyd.scale.set(0.32, 0.85, 0.32);
-            hyd.position.set(x, 0.64, z);
-            hyd.castShadow = true;
-            group.add(hyd);
-
-            const cap = new THREE.Mesh(Shared.sphereGeo, hydMat);
-            cap.scale.set(0.34, 0.25, 0.34);
-            cap.position.set(x, 1.08, z);
-            group.add(cap);
-
-            addBoxCollider(chunkKey, baseX + x, 0.64, baseZ + z, 0.45, 0.9, 0.45);
-
-            let spraying = false;
-            let sprayTimer = null;
-
-            interactables.push({
-                mesh: hyd,
-                prompt: '[E] Open Fire Hydrant',
-                chunkKey,
-                onInteract: () => {
-                    if (spraying) return;
-                    spraying = true;
-                    playSound('hydrant');
-                    const worldX = baseX + x;
-                    const worldZ = baseZ + z;
-
-                    sprayTimer = setInterval(() => {
-                        for (let i = 0; i < 4; i++) {
-                            const drop = new THREE.Mesh(
-                                Shared.boxGeo,
-                                new THREE.MeshBasicMaterial({ color: 0x90cdf4, transparent: true, opacity: 0.75 })
-                            );
-                            drop.scale.set(0.12, 0.12, 0.12);
-                            drop.position.set(worldX, 1.15, worldZ);
-                            scene.add(drop);
-                            activeParticles.push({
-                                mesh: drop,
-                                vx: (Math.random() - 0.5) * 3.5,
-                                vy: 6.5 + Math.random() * 3.5,
-                                vz: (Math.random() - 0.5) * 3.5,
-                                life: 1.1
-                            });
-                        }
-                    }, 40);
-
-                    setTimeout(() => {
-                        clearInterval(sprayTimer);
-                        spraying = false;
-                    }, 4500);
-                }
-            });
-        }
-
-        function createBench(group, chunkKey, baseX, baseZ, x, z, rotY) {
-            const bench = new THREE.Group();
-            bench.position.set(x, 0.22, z);
-            bench.rotation.y = rotY;
-
-            const seat = new THREE.Mesh(Shared.boxGeo, Shared.woodMat);
-            seat.scale.set(2.0, 0.1, 0.65);
-            seat.position.y = 0.48;
-            seat.castShadow = true;
-            bench.add(seat);
-
-            const back = new THREE.Mesh(Shared.boxGeo, Shared.woodMat);
-            back.scale.set(2.0, 0.55, 0.08);
-            back.position.set(0, 0.8, -0.28);
-            back.rotation.x = -0.15;
-            back.castShadow = true;
-            bench.add(back);
-
-            [-0.8, 0.8].forEach(lx => {
-                const leg = new THREE.Mesh(Shared.boxGeo, Shared.metalDarkMat);
-                leg.scale.set(0.1, 0.48, 0.6);
-                leg.position.set(lx, 0.24, 0);
-                bench.add(leg);
-            });
-
-            group.add(bench);
-            addBoxCollider(chunkKey, baseX + x, 0.6, baseZ + z, 1.8, 0.9, 1.8);
-        }
-
-        function createTree(group, chunkKey, baseX, baseZ, x, z, rand) {
-            const trunkH = rand.range(2.2, 3.4);
-            const trunk = new THREE.Mesh(Shared.cylGeo, Shared.trunkMat);
-            trunk.scale.set(0.38, trunkH, 0.38);
-            trunk.position.set(x, 0.22 + trunkH / 2, z);
-            trunk.castShadow = true;
-            group.add(trunk);
-
-            const crownSize = rand.range(2.4, 3.8);
-            const crown = new THREE.Mesh(Shared.sphereGeo, Shared.foliageMat);
-            crown.scale.set(crownSize, crownSize * 0.9, crownSize);
-            crown.position.set(x, 0.22 + trunkH + crownSize * 0.32, z);
-            crown.castShadow = true;
-            group.add(crown);
-
-            addBoxCollider(chunkKey, baseX + x, 1.5, baseZ + z, 0.5, 3.0, 0.5);
-        }
-
-        function createTrafficLight(group, x, z) {
-            const post = new THREE.Mesh(Shared.cylGeo, Shared.metalDarkMat);
-            post.scale.set(0.15, 4.5, 0.15);
-            post.position.set(x, 2.45, z);
-            group.add(post);
-
-            const box = new THREE.Mesh(Shared.boxGeo, Shared.metalDarkMat);
-            box.scale.set(0.4, 1.1, 0.4);
-            box.position.set(x, 4.3, z);
-            group.add(box);
-
-            const colors = [0xff2222, 0xffaa00, 0x22ff44];
-            colors.forEach((col, i) => {
-                const light = new THREE.Mesh(
-                    Shared.sphereGeo,
-                    new THREE.MeshBasicMaterial({ color: col })
-                );
-                light.scale.set(0.22, 0.22, 0.22);
-                light.position.set(x, 4.6 - i * 0.3, z + 0.18);
-                group.add(light);
-            });
-        }
-
-        function unloadDistantChunks(playerCX, playerCZ) {
-            for (const [key, chunk] of loadedChunks.entries()) {
-                if (Math.abs(chunk.cx - playerCX) > RENDER_DISTANCE + 1 ||
-                    Math.abs(chunk.cz - playerCZ) > RENDER_DISTANCE + 1) {
-                    scene.remove(chunk.group);
-                    loadedChunks.delete(key);
-
-                    // Clean up colliders and interactables belonging to unloaded chunk
-                    for (let i = colliders.length - 1; i >= 0; i--) {
-                        if (colliders[i].chunkKey === key) colliders.splice(i, 1);
-                    }
-                    for (let i = interactables.length - 1; i >= 0; i--) {
-                        if (interactables[i].chunkKey === key) interactables.splice(i, 1);
-                    }
-                }
-            }
-        }
-
-        function updateChunks(px, pz) {
-            const cx = Math.round(px / CHUNK_SIZE);
-            const cz = Math.round(pz / CHUNK_SIZE);
-
-            for (let x = cx - RENDER_DISTANCE; x <= cx + RENDER_DISTANCE; x++) {
-                for (let z = cz - RENDER_DISTANCE; z <= cz + RENDER_DISTANCE; z++) {
-                    generateChunk(x, z);
-                }
-            }
-            unloadDistantChunks(cx, cz);
-        }
-
-        // ==========================================
-        // PLAYER CONTROLS & PHYSICS
-        // ==========================================
-        const controls = new PointerLockControls(camera, document.body);
-        const blocker = document.getElementById('blocker');
-
-        blocker.addEventListener('click', () => {
-            controls.lock();
-        });
-
-        controls.addEventListener('lock', () => {
-            blocker.style.display = 'none';
-        });
-
-        controls.addEventListener('unlock', () => {
-            blocker.style.display = 'flex';
-        });
-
-        // Spawn Player safely on the sidewalk
-        camera.position.set(ROAD_WIDTH / 2 + 2, PLAYER_HEIGHT + 0.25, ROAD_WIDTH / 2 + 2);
-
-        const keys = {};
-        const velocity = new THREE.Vector3();
-        const direction = new THREE.Vector3();
-        let canJump = false;
-        let headBobTimer = 0;
-
-        document.addEventListener('keydown', (e) => {
-            keys[e.code] = true;
-
-            if (e.code === 'KeyE' && controls.isLocked && currentTarget) {
-                currentTarget.onInteract();
-            }
-            if (e.code === 'KeyF' && controls.isLocked) {
-                flashlightOn = !flashlightOn;
-                flashlight.intensity = flashlightOn ? 45 : 0;
-                playSound('switch');
-            }
-            if (e.code === 'KeyT') {
-                timeOfDay = (timeOfDay + 2.0) % 24;
-            }
-        });
-
-        document.addEventListener('keyup', (e) => {
-            keys[e.code] = false;
-        });
-
-        // Collision Detection Helper (AABB vs Player Cylinder)
-        function checkHorizontalCollision(nx, ny, nz) {
-            const pMinY = ny - PLAYER_HEIGHT + 0.35; // Step-up tolerance for curbs
-            const pMaxY = ny + 0.15;
-
-            for (let i = 0; i < colliders.length; i++) {
-                const c = colliders[i];
-                if (pMaxY > c.minY && pMinY < c.maxY) {
-                    if (nx + PLAYER_RADIUS > c.minX && nx - PLAYER_RADIUS < c.maxX &&
-                        nz + PLAYER_RADIUS > c.minZ && nz - PLAYER_RADIUS < c.maxZ) {
-                        return true;
-                    }
-                }
-            }
-            return false;
-        }
-
-        function getGroundHeight(px, py, pz) {
-            // Sidewalk elevation check
-            const localX = ((px % CHUNK_SIZE) + CHUNK_SIZE + CHUNK_SIZE / 2) % CHUNK_SIZE - CHUNK_SIZE / 2;
-            const localZ = ((pz % CHUNK_SIZE) + CHUNK_SIZE + CHUNK_SIZE / 2) % CHUNK_SIZE - CHUNK_SIZE / 2;
-            const swHalf = (CHUNK_SIZE - ROAD_WIDTH) / 2;
-
-            let groundY = 0;
-            if (Math.abs(localX) < swHalf && Math.abs(localZ) < swHalf) {
-                groundY = 0.22;
-            }
-
-            const feetY = py - PLAYER_HEIGHT;
-            for (let i = 0; i < colliders.length; i++) {
-                const c = colliders[i];
-                if (px + PLAYER_RADIUS > c.minX && px - PLAYER_RADIUS < c.maxX &&
-                    pz + PLAYER_RADIUS > c.minZ && pz - PLAYER_RADIUS < c.maxZ) {
-                    if (feetY >= c.maxY - 0.35 && c.maxY > groundY) {
-                        groundY = c.maxY;
-                    }
-                }
-            }
-            return groundY;
-        }
-
-        // ==========================================
-        // RAYCASTING FOR INTERACTABLES
-        // ==========================================
-        const raycaster = new THREE.Raycaster();
-        raycaster.far = 4.2;
-        let currentTarget = null;
-        const crosshair = document.getElementById('crosshair');
-        const promptEl = document.getElementById('prompt');
-
-        function updateInteractionRaycast() {
-            raycaster.setFromCamera(new THREE.Vector2(0, 0), camera);
-            const meshes = interactables.map(item => item.mesh);
-            const hits = raycaster.intersectObjects(meshes, false);
-
-            if (hits.length > 0) {
-                const hitMesh = hits[0].object;
-                const found = interactables.find(item => item.mesh === hitMesh);
-                if (found) {
-                    currentTarget = found;
-                    crosshair.classList.add('active');
-                    promptEl.textContent = found.prompt;
-                    promptEl.style.display = 'block';
-                    return;
-                }
-            }
-
-            currentTarget = null;
-            crosshair.classList.remove('active');
-            promptEl.style.display = 'none';
-        }
-
-        // ==========================================
-        // DAY / NIGHT CYCLE & ATMOSPHERE
-        // ==========================================
-        const skyDay = new THREE.Color(0x87CEEB);
-        const skySunset = new THREE.Color(0xfd7e50);
-        const skyNight = new THREE.Color(0x090d16);
-
-        function updateDayNightCycle(dt) {
-            timeOfDay = (timeOfDay + dt * 0.08) % 24;
-            const hrs = Math.floor(timeOfDay);
-            const mins = Math.floor((timeOfDay - hrs) * 60);
-            document.getElementById('time-display').textContent =
-                `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
-
-            const sunAngle = ((timeOfDay - 6) / 24) * Math.PI * 2;
-            const sunY = Math.sin(sunAngle);
-            const sunX = Math.cos(sunAngle);
-
-            sunLight.position.set(
-                camera.position.x + sunX * 90,
-                Math.max(sunY * 90, -20),
-                camera.position.z + 40
-            );
-            sunLight.target.position.set(camera.position.x, 0, camera.position.z);
-            sunLight.target.updateMatrixWorld();
-
-            let skyColor = new THREE.Color();
-            if (sunY > 0.25) {
-                skyColor.copy(skyDay);
-                sunLight.intensity = 1.8;
-                ambientLight.intensity = 0.7;
-            } else if (sunY > -0.1) {
-                const t = (sunY + 0.1) / 0.35;
-                skyColor.lerpColors(skySunset, skyDay, t);
-                sunLight.intensity = 0.4 + t * 1.4;
-                ambientLight.intensity = 0.35 + t * 0.35;
-            } else {
-                const t = Math.max(0, (sunY + 0.35) / 0.25);
-                skyColor.lerpColors(skyNight, skySunset, t);
-                sunLight.intensity = 0.05;
-                ambientLight.intensity = 0.22;
-            }
-
-            scene.background = skyColor;
-            scene.fog.color.copy(skyColor);
-
-            const nowNight = sunY < 0.05;
-            if (nowNight !== isNight) {
-                isNight = nowNight;
-                Shared.buildingMats.forEach(mat => {
-                    mat.emissiveIntensity = isNight ? 1.15 : 0.0;
-                });
-                scene.traverse(obj => {
-                    if (obj.isPointLight && obj !== flashlight) {
-                        obj.intensity = isNight ? 18 : 0;
-                    }
-                });
-            }
-        }
-
-        // ==========================================
-        // MAIN ANIMATION LOOP
-        // ==========================================
-        const clock = new THREE.Clock();
-        updateChunks(camera.position.x, camera.position.z);
-
-        function animate() {
-            requestAnimationFrame(animate);
-            const dt = Math.min(clock.getDelta(), 0.05);
-
-            updateDayNightCycle(dt);
-
-            if (controls.isLocked) {
-                // Movement Input
-                const speed = keys['ShiftLeft'] ? SPRINT_SPEED : WALK_SPEED;
-                direction.z = Number(Boolean(keys['KeyW'])) - Number(Boolean(keys['KeyS']));
-                direction.x = Number(Boolean(keys['KeyD'])) - Number(Boolean(keys['KeyA']));
-                direction.normalize();
-
-                // Forward & Right vectors on XZ plane
-                const forward = new THREE.Vector3();
-                camera.getWorldDirection(forward);
-                forward.y = 0;
-                forward.normalize();
-
-                const right = new THREE.Vector3();
-                right.crossVectors(forward, camera.up).normalize();
-
-                const moveVec = new THREE.Vector3();
-                moveVec.addScaledVector(forward, direction.z * speed * dt);
-                moveVec.addScaledVector(right, direction.x * speed * dt);
-
-                // Apply X movement with collision slide
-                if (!checkHorizontalCollision(camera.position.x + moveVec.x, camera.position.y, camera.position.z)) {
-                    camera.position.x += moveVec.x;
-                }
-                // Apply Z movement with collision slide
-                if (!checkHorizontalCollision(camera.position.x, camera.position.y, camera.position.z + moveVec.z)) {
-                    camera.position.z += moveVec.z;
-                }
-
-                // Jump & Gravity
-                if (keys['Space'] && canJump) {
-                    velocity.y = JUMP_FORCE;
-                    canJump = false;
-                }
-                velocity.y -= GRAVITY * dt;
-                camera.position.y += velocity.y * dt;
-
-                const groundY = getGroundHeight(camera.position.x, camera.position.y, camera.position.z);
-                if (camera.position.y <= groundY + PLAYER_HEIGHT) {
-                    velocity.y = 0;
-                    camera.position.y = groundY + PLAYER_HEIGHT;
-                    canJump = true;
-                }
-
-                // Subtle Camera Head-Bob while walking
-                if ((direction.x !== 0 || direction.z !== 0) && canJump) {
-                    headBobTimer += dt * (keys['ShiftLeft'] ? 14 : 9);
-                    camera.position.y += Math.sin(headBobTimer) * 0.035;
-                }
-
-                updateChunks(camera.position.x, camera.position.z);
-                updateInteractionRaycast();
-
-                document.getElementById('coords-display').textContent =
-                    `${Math.round(camera.position.x)}, ${Math.round(camera.position.z)}`;
-            }
-
-            // Update Traffic Cars
-            dynamicCars.forEach(car => {
-                const distToPlayer = car.mesh.position.distanceTo(camera.position);
-                // Slow down if player is directly in front
-                car.speed = distToPlayer < 9 ? 0 : car.baseSpeed;
-
-                if (car.axis === 'x') {
-                    car.mesh.position.x += car.dir * car.speed * dt;
-                    if (car.mesh.position.x - camera.position.x > 160) car.mesh.position.x = camera.position.x - 160;
-                    if (car.mesh.position.x - camera.position.x < -160) car.mesh.position.x = camera.position.x + 160;
-                } else {
-                    car.mesh.position.z += car.dir * car.speed * dt;
-                    if (car.mesh.position.z - camera.position.z > 160) car.mesh.position.z = camera.position.z - 160;
-                    if (car.mesh.position.z - camera.position.z < -160) car.mesh.position.z = camera.position.z + 160;
-                }
-            });
-
-            // Update Water / Particle Effects
-            for (let i = activeParticles.length - 1; i >= 0; i--) {
-                const p = activeParticles[i];
-                p.life -= dt;
-                if (p.life <= 0) {
-                    scene.remove(p.mesh);
-                    activeParticles.splice(i, 1);
-                } else {
-                    p.vy -= 16 * dt;
-                    p.mesh.position.x += p.vx * dt;
-                    p.mesh.position.y += p.vy * dt;
-                    p.mesh.position.z += p.vz * dt;
-                }
-            }
-
-            renderer.render(scene, camera);
-        }
-
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-
-        animate();
-    </script>
+      }
+    }
+  }
+
+  // Render Cars & Citizens
+  entities.forEach(e => {
+    const ex = Math.floor(e.x - camX);
+    const ey = Math.floor(e.y - camY);
+    if (ex < -100 || ex > canvas.width + 100) return;
+
+    if (e.type === 'car') {
+      // Car Body
+      ctx.fillStyle = e.color;
+      ctx.fillRect(ex, ey + 12, e.w, 16);
+      ctx.fillRect(ex + 14, ey, e.w - 28, 14);
+      // Windows
+      ctx.fillStyle = '#a8d8ff';
+      ctx.fillRect(ex + 18, ey + 3, 16, 9);
+      ctx.fillRect(ex + 38, ey + 3, 16, 9);
+      // Wheels
+      ctx.fillStyle = '#1a1a1a';
+      ctx.fillRect(ex + 10, ey + 24, 14, 12);
+      ctx.fillRect(ex + e.w - 24, ey + 24, 14, 12);
+      // Headlights
+      const hx = e.vx >= 0 ? ex + e.w - 4 : ex;
+      ctx.fillStyle = '#fff9a6';
+      ctx.fillRect(hx, ey + 16, 4, 5);
+      lights.push({ x: hx, y: ey + 18, r: 120 });
+    } else if (e.type === 'citizen') {
+      drawHumanoid(ex, ey, e.w, e.h, e.shirt, '#3b4d6b', Math.sin(Date.now() * 0.01) * (Math.abs(e.vx) > 0.1 ? 4 : 0));
+    }
+  });
+
+  // Render Player (Steve-inspired)
+  const px = Math.floor(player.x - camX);
+  const py = Math.floor(player.y - camY);
+  drawHumanoid(px, py, player.w, player.h, '#00a8a8', '#3c44aa', Math.sin(player.walkAnim) * 6);
+
+  // Render Particles
+  particles.forEach(p => {
+    ctx.drawImage(textures[p.blockId], 4, 4, 4, 4, p.x - camX, p.y - camY, 6, 6);
+  });
+
+  // Night Darkness & Streetlamp Glow Overlay
+  if (daylight < 0.65) {
+    const darkness = (0.65 - daylight) * 1.15;
+    ctx.save();
+    ctx.fillStyle = `rgba(8, 12, 28, ${Math.min(0.75, darkness)})`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.globalCompositeOperation = 'destination-out';
+    lights.forEach(l => {
+      const grad = ctx.createRadialGradient(l.x, l.y, 8, l.x, l.y, l.r);
+      grad.addColorStop(0, 'rgba(0,0,0,1)');
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.restore();
+  }
+
+  // Block Selection Highlight
+  const hbx = Math.floor(mouse.wx / TILE);
+  const hby = Math.floor(mouse.wy / TILE);
+  const dist = Math.hypot((hbx + 0.5) * TILE - (player.x + player.w / 2), (hby + 0.5) * TILE - (player.y + player.h / 2));
+  if (dist <= TILE * 6) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(hbx * TILE - camX + 1, hby * TILE - camY + 1, TILE - 2, TILE - 2);
+  }
+}
+
+function drawHumanoid(x, y, w, h, shirtCol, pantsCol, swing) {
+  // Legs
+  ctx.fillStyle = pantsCol;
+  ctx.fillRect(x + 3 + swing, y + 34, 6, 20);
+  ctx.fillRect(x + 11 - swing, y + 34, 6, 20);
+  // Torso
+  ctx.fillStyle = shirtCol;
+  ctx.fillRect(x + 2, y + 16, 16, 18);
+  // Arm
+  ctx.fillStyle = '#d9a077';
+  ctx.fillRect(x + 6 - swing * 0.8, y + 18, 7, 15);
+  // Head & Hair
+  ctx.fillStyle = '#d9a077';
+  ctx.fillRect(x + 2, y, 16, 16);
+  ctx.fillStyle = '#4a3219';
+  ctx.fillRect(x + 2, y, 16, 4);
+  // Eyes
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(x + 5, y + 7, 3, 2);
+  ctx.fillRect(x + 12, y + 7, 3, 2);
+  ctx.fillStyle = '#2c3e50';
+  ctx.fillRect(x + 6, y + 7, 2, 2);
+  ctx.fillRect(x + 13, y + 7, 2, 2);
+}
+
+// Init
+generateTextures();
+buildHotbar();
+function loop() {
+  update();
+  render();
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
 </body>
 </html>
