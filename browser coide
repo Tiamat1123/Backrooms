@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mini Tab Browser</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+      background-color: #1e1e2e;
+      color: #cdd6f4;
+    }
+
+    /* Browser Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      background-color: #181825;
+      border-bottom: 1px solid #313244;
+    }
+
+    .nav-btn {
+      background: #313244;
+      color: #cdd6f4;
+      border: none;
+      border-radius: 6px;
+      padding: 6px 10px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background 0.15s;
+    }
+
+    .nav-btn:hover {
+      background: #45475a;
+    }
+
+    .address-bar {
+      flex: 1;
+      display: flex;
+      gap: 6px;
+    }
+
+    input[type="text"] {
+      flex: 1;
+      padding: 7px 12px;
+      border-radius: 6px;
+      border: 1px solid #45475a;
+      background-color: #11111b;
+      color: #cdd6f4;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input[type="text"]:focus {
+      border-color: #89b4fa;
+    }
+
+    .go-btn {
+      background-color: #89b4fa;
+      color: #11111b;
+      font-weight: 600;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      cursor: pointer;
+    }
+
+    .go-btn:hover {
+      background-color: #74c7ec;
+    }
+
+    /* Notice Banner */
+    .notice {
+      background-color: #313244;
+      color: #f9e2af;
+      font-size: 12px;
+      padding: 6px 14px;
+      text-align: center;
+    }
+
+    /* Viewport */
+    iframe {
+      flex: 1;
+      width: 100%;
+      border: none;
+      background-color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <button class="nav-btn" id="backBtn" title="Back">&#8592;</button>
+    <button class="nav-btn" id="forwardBtn" title="Forward">&#8594;</button>
+    <button class="nav-btn" id="reloadBtn" title="Reload">&#8635;</button>
+    <button class="nav-btn" id="homeBtn" title="Home">&#8962;</button>
+
+    <form class="address-bar" id="urlForm">
+      <input 
+        type="text" 
+        id="urlInput" 
+        placeholder="Enter a URL (e.g., https://example.com)..." 
+        value="https://www.wikipedia.org"
+      />
+      <button type="submit" class="go-btn">Go</button>
+    </form>
+  </div>
+
+  <div class="notice">
+    Note: Some websites (like Google or YouTube) block embedding via X-Frame-Options. Try Wikipedia, Example.com, or Archive.org.
+  </div>
+
+  <iframe id="viewport" src="https://www.wikipedia.org" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+
+  <script>
+    const viewport = document.getElementById('viewport');
+    const urlForm = document.getElementById('urlForm');
+    const urlInput = document.getElementById('urlInput');
+
+    const HOME_URL = 'https://www.wikipedia.org';
+    let historyStack = [HOME_URL];
+    let currentIndex = 0;
+
+    function formatUrl(input) {
+      let url = input.trim();
+      if (!url) return HOME_URL;
+      if (!/^https?:\/\//i.test(url)) {
+        // Treat as a DuckDuckGo search if it doesn't look like a domain
+        if (!url.includes('.') || url.includes(' ')) {
+          return `https://duckduckgo.com/?q=${encodeURIComponent(url)}`;
+        }
+        url = 'https://' + url;
+      }
+      return url;
+    }
+
+    function navigateTo(rawUrl, addToHistory = true) {
+      const cleanUrl = formatUrl(rawUrl);
+      urlInput.value = cleanUrl;
+      viewport.src = cleanUrl;
+
+      if (addToHistory) {
+        historyStack = historyStack.slice(0, currentIndex + 1);
+        historyStack.push(cleanUrl);
+        currentIndex = historyStack.length - 1;
+      }
+    }
+
+    urlForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      navigateTo(urlInput.value);
+    });
+
+    document.getElementById('backBtn').addEventListener('click', () => {
+      if (currentIndex > 0) {
+        currentIndex--;
+        navigateTo(historyStack[currentIndex], false);
+      }
+    });
+
+    document.getElementById('forwardBtn').addEventListener('click', () => {
+      if (currentIndex < historyStack.length - 1) {
+        currentIndex++;
+        navigateTo(historyStack[currentIndex], false);
+      }
+    });
+
+    document.getElementById('reloadBtn').addEventListener('click', () => {
+      viewport.src = viewport.src;
+    });
+
+    document.getElementById('homeBtn').addEventListener('click', () => {
+      navigateTo(HOME_URL);
+    });
+  </script>
+
+</body>
+</html>
