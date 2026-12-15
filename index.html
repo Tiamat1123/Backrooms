@@ -3,179 +3,95 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>OMNI-TREE // Infinite Universal Tech Tree</title>
+<title>ASTRA // INFINITE PLANETARY TECH TREE</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=JetBrains+Mono:wght@400;700&display=swap');
 
   :root {
-    --bg-deep: #04060b;
-    --bg-grid: rgba(0, 240, 255, 0.04);
-    --panel-bg: rgba(8, 14, 26, 0.88);
-    --border-glow: rgba(0, 240, 255, 0.35);
-    --cyan: #00f0ff;
-    --amber: #ffb800;
-    --magenta: #ff2a85;
-    --emerald: #00ff88;
-    --violet: #a855f7;
+    --bg-deep: #04070d;
+    --bg-panel: rgba(10, 18, 30, 0.85);
+    --border-dim: rgba(56, 189, 248, 0.25);
+    --border-bright: #38bdf8;
+    --accent-cyan: #38bdf8;
+    --accent-amber: #fbbf24;
+    --accent-emerald: #10b981;
+    --accent-purple: #c084fc;
     --text-main: #e2e8f0;
-    --text-dim: #64748b;
+    --text-muted: #64748b;
   }
 
-  * {
-    box-sizing: border-box;
-    user-select: none;
-    margin: 0;
-    padding: 0;
-  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 
-  body, html {
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
+  body {
     background-color: var(--bg-deep);
     color: var(--text-main);
-    font-family: 'Share Tech Mono', monospace;
+    font-family: 'Chakra Petch', sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
   }
 
-  /* CANVAS LAYER */
-  #world-canvas {
+  canvas {
     position: absolute;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 100%;
+    display: block;
     cursor: grab;
-    z-index: 1;
   }
-  #world-canvas:active {
-    cursor: grabbing;
-  }
+  canvas:active { cursor: grabbing; }
 
-  /* CRT & SCANLINE OVERLAY */
-  .scanlines {
-    position: fixed;
-    inset: 0;
-    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%),
-                linear-gradient(90deg, rgba(255, 0, 0, 0.03), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.03));
-    background-size: 100% 3px, 6px 100%;
-    pointer-events: none;
-    z-index: 100;
-  }
-
-  /* TOP HUD */
+  /* HUD & UI Overlays */
   #hud-top {
     position: fixed;
-    top: 16px;
-    left: 16px;
-    right: 16px;
+    top: 0; left: 0; right: 0;
+    height: 64px;
+    background: linear-gradient(180deg, rgba(4,7,13,0.95) 0%, rgba(4,7,13,0) 100%);
     display: flex;
+    align-items: center;
     justify-content: space-between;
-    align-items: flex-start;
+    padding: 0 24px;
     pointer-events: none;
     z-index: 10;
-    gap: 12px;
   }
 
-  .hud-panel {
-    background: var(--panel-bg);
-    border: 1px solid var(--border-glow);
-    box-shadow: 0 0 20px rgba(0, 240, 255, 0.1), inset 0 0 15px rgba(0, 240, 255, 0.05);
-    backdrop-filter: blur(8px);
-    padding: 12px 18px;
-    border-radius: 4px;
-    pointer-events: auto;
-  }
-
-  .title-block h1 {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 1.15rem;
-    letter-spacing: 2px;
-    color: var(--cyan);
-    text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
-  }
-  .title-block .sub {
-    font-size: 0.72rem;
-    color: var(--text-dim);
-    margin-top: 2px;
-  }
-
-  /* RESOURCES BAR */
-  .resources-grid {
+  .hud-group {
     display: flex;
     gap: 20px;
     align-items: center;
-  }
-
-  .res-item {
-    display: flex;
-    flex-direction: column;
-    min-width: 110px;
-  }
-  .res-label {
-    font-size: 0.68rem;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .res-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    display: inline-block;
-  }
-  .res-val {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 1.15rem;
-    font-weight: 700;
-    margin-top: 2px;
-  }
-  .res-rate {
-    font-size: 0.7rem;
-    color: var(--text-dim);
-  }
-
-  /* ACTIVE ENTITIES BAR (LEFT) */
-  #hud-left {
-    position: fixed;
-    top: 105px;
-    left: 16px;
-    width: 250px;
-    z-index: 10;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    pointer-events: none;
-  }
-
-  .entity-card {
-    background: var(--panel-bg);
-    border: 1px solid rgba(255,255,255,0.1);
-    border-left: 3px solid var(--cyan);
-    padding: 10px 12px;
-    border-radius: 3px;
     pointer-events: auto;
-    transition: transform 0.2s;
-  }
-  .entity-header {
-    display: flex;
-    justify-content: space-between;
-    font-size: 0.8rem;
-    font-weight: bold;
-    color: #fff;
-  }
-  .entity-desc {
-    font-size: 0.7rem;
-    color: var(--text-dim);
-    margin-top: 4px;
-    line-height: 1.3;
   }
 
-  /* ACTIVE ABILITIES BAR (BOTTOM) */
-  #hud-bottom {
+  .stat-pill {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-dim);
+    backdrop-filter: blur(8px);
+    padding: 6px 16px;
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+
+  .stat-label {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .stat-value {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent-cyan);
+  }
+  .stat-value.amber { color: var(--accent-amber); }
+  .stat-value.emerald { color: var(--accent-emerald); }
+
+  /* Active Skills Bar */
+  #skills-bar {
     position: fixed;
-    bottom: 18px;
+    bottom: 24px;
     left: 50%;
     transform: translateX(-50%);
     display: flex;
@@ -184,1289 +100,1073 @@
     pointer-events: auto;
   }
 
-  .ability-btn {
-    background: rgba(10, 18, 34, 0.92);
-    border: 1px solid var(--border-glow);
-    color: #fff;
-    padding: 10px 16px;
-    border-radius: 4px;
+  .skill-btn {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-bright);
+    color: var(--text-main);
+    padding: 10px 18px;
+    border-radius: 6px;
     cursor: pointer;
-    font-family: 'Share Tech Mono', monospace;
+    font-family: 'Chakra Petch', sans-serif;
+    font-weight: 600;
+    font-size: 13px;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.15s;
     display: flex;
     flex-direction: column;
     align-items: center;
     min-width: 140px;
-    position: relative;
-    overflow: hidden;
-    transition: all 0.15s;
+    box-shadow: 0 0 15px rgba(56, 189, 248, 0.15);
   }
-  .ability-btn:hover:not(:disabled) {
-    border-color: var(--cyan);
-    box-shadow: 0 0 15px rgba(0, 240, 255, 0.35);
+
+  .skill-btn:hover:not(:disabled) {
+    background: rgba(56, 189, 248, 0.2);
     transform: translateY(-2px);
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
   }
-  .ability-btn:disabled {
-    opacity: 0.45;
+
+  .skill-btn:disabled {
+    border-color: var(--border-dim);
+    color: var(--text-muted);
     cursor: not-allowed;
+    box-shadow: none;
   }
-  .ability-btn .ab-name {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 0.78rem;
-    font-weight: 700;
-  }
-  .ability-btn .ab-status {
-    font-size: 0.68rem;
-    color: var(--cyan);
-    margin-top: 3px;
-  }
-  .cooldown-bar {
+
+  .skill-cd {
     position: absolute;
-    bottom: 0;
-    left: 0;
-    height: 3px;
-    background: var(--cyan);
+    bottom: 0; left: 0; height: 3px;
+    background: var(--accent-amber);
     width: 0%;
     transition: width 0.1s linear;
   }
 
-  /* NODE INSPECTOR TOOLTIP (RIGHT) */
-  #inspector {
+  /* Tooltip / Node Inspector */
+  #tooltip {
     position: fixed;
-    top: 105px;
-    right: 16px;
-    width: 310px;
-    background: var(--panel-bg);
-    border: 1px solid var(--border-glow);
-    box-shadow: 0 0 25px rgba(0, 0, 0, 0.8);
-    backdrop-filter: blur(10px);
+    width: 280px;
+    background: rgba(8, 14, 24, 0.95);
+    border: 1px solid var(--border-bright);
+    border-radius: 6px;
     padding: 16px;
-    border-radius: 4px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.12s;
     z-index: 20;
-    display: none;
-  }
-  .insp-tag {
-    display: inline-block;
-    font-size: 0.65rem;
-    padding: 2px 6px;
-    border-radius: 2px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    margin-bottom: 6px;
-    font-weight: bold;
-  }
-  #insp-title {
-    font-family: 'Orbitron', sans-serif;
-    font-size: 1.05rem;
-    color: #fff;
-    margin-bottom: 6px;
-  }
-  #insp-tier {
-    font-size: 0.72rem;
-    color: var(--text-dim);
-    margin-bottom: 10px;
-  }
-  #insp-desc {
-    font-size: 0.8rem;
-    line-height: 1.45;
-    color: #cbd5e1;
-    margin-bottom: 14px;
-    border-top: 1px solid rgba(255,255,255,0.08);
-    padding-top: 10px;
-  }
-  .insp-cost-box {
-    background: rgba(0,0,0,0.4);
-    padding: 8px 10px;
-    border-radius: 3px;
-    margin-bottom: 12px;
-    font-size: 0.78rem;
-  }
-  #insp-buy-btn {
-    width: 100%;
-    padding: 10px;
-    font-family: 'Orbitron', sans-serif;
-    font-weight: 700;
-    font-size: 0.82rem;
-    letter-spacing: 1px;
-    background: rgba(0, 240, 255, 0.15);
-    border: 1px solid var(--cyan);
-    color: var(--cyan);
-    cursor: pointer;
-    border-radius: 3px;
-    transition: all 0.15s;
-  }
-  #insp-buy-btn:hover:not(:disabled) {
-    background: var(--cyan);
-    color: #000;
-    box-shadow: 0 0 15px var(--cyan);
-  }
-  #insp-buy-btn:disabled {
-    border-color: #334155;
-    color: #475569;
-    background: transparent;
-    cursor: not-allowed;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8), 0 0 20px rgba(56, 189, 248, 0.2);
+    backdrop-filter: blur(10px);
   }
 
-  /* CAMERA CONTROLS */
-  #cam-controls {
-    position: fixed;
-    bottom: 18px;
-    right: 16px;
+  #tooltip.visible { opacity: 1; }
+
+  .tt-header {
     display: flex;
-    gap: 6px;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border-dim);
+    padding-bottom: 8px;
+    margin-bottom: 8px;
+  }
+
+  .tt-title { font-weight: 700; font-size: 16px; color: #fff; }
+  .tt-tier { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--accent-purple); }
+  .tt-type { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--accent-cyan); margin-bottom: 6px; }
+  .tt-desc { font-size: 13px; color: #cbd5e1; line-height: 1.4; margin-bottom: 12px; }
+  
+  .tt-stats {
+    background: rgba(0,0,0,0.4);
+    padding: 8px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tt-cost { color: var(--accent-amber); font-weight: 700; }
+  .tt-level { color: var(--accent-emerald); }
+
+  /* Controls Helper */
+  #controls-hint {
+    position: fixed;
+    bottom: 20px;
+    right: 24px;
+    font-size: 11px;
+    color: var(--text-muted);
+    text-align: right;
+    pointer-events: none;
     z-index: 10;
   }
-  .cam-btn {
-    background: var(--panel-bg);
-    border: 1px solid var(--border-glow);
-    color: var(--cyan);
-    width: 34px;
-    height: 34px;
+
+  .btn-center {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-dim);
+    color: var(--text-main);
+    padding: 6px 12px;
     border-radius: 4px;
     cursor: pointer;
-    font-family: 'Orbitron', sans-serif;
-    font-size: 0.85rem;
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 12px;
   }
-  .cam-btn:hover {
-    background: rgba(0, 240, 255, 0.2);
-  }
+  .btn-center:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
 </style>
 </head>
 <body>
 
-<div class="scanlines"></div>
+<canvas id="gameCanvas"></canvas>
 
-<!-- TOP HUD -->
 <div id="hud-top">
-  <div class="hud-panel title-block">
-    <h1>OMNI-TREE // NEXUS</h1>
-    <div class="sub">INFINITE PROCEDURAL TECH MATRIX • DRAG TO PAN • SCROLL TO ZOOM</div>
+  <div class="hud-group">
+    <div class="stat-pill">
+      <span class="stat-label">Matter (MT)</span>
+      <span class="stat-value" id="ui-matter">15</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-label">Extraction Rate</span>
+      <span class="stat-value emerald" id="ui-rate">+0.0 /s</span>
+    </div>
+    <div class="stat-pill">
+      <span class="stat-label">Planetary Entities</span>
+      <span class="stat-value amber" id="ui-entities">1 Core</span>
+    </div>
   </div>
 
-  <div class="hud-panel resources-grid">
-    <div class="res-item">
-      <div class="res-label" style="color: var(--cyan)"><span class="res-dot" style="background:var(--cyan); box-shadow: 0 0 8px var(--cyan)"></span> ENERGY</div>
-      <div class="res-val" id="res-energy">25</div>
-      <div class="res-rate" id="rate-energy">+1.0/s</div>
-    </div>
-    <div class="res-item">
-      <div class="res-label" style="color: var(--amber)"><span class="res-dot" style="background:var(--amber); box-shadow: 0 0 8px var(--amber)"></span> MATTER</div>
-      <div class="res-val" id="res-matter">0</div>
-      <div class="res-rate" id="rate-matter">+0.0/s</div>
-    </div>
-    <div class="res-item">
-      <div class="res-label" style="color: var(--magenta)"><span class="res-dot" style="background:var(--magenta); box-shadow: 0 0 8px var(--magenta)"></span> DATA</div>
-      <div class="res-val" id="res-data">0</div>
-      <div class="res-rate" id="rate-data">+0.0/s</div>
-    </div>
-    <div class="res-item">
-      <div class="res-label" style="color: var(--violet)"><span class="res-dot" style="background:var(--violet); box-shadow: 0 0 8px var(--violet)"></span> NODES</div>
-      <div class="res-val" id="res-nodes">1 / 4</div>
-      <div class="res-rate" id="rate-depth">DEPTH: 0</div>
-    </div>
+  <div class="hud-group">
+    <button class="btn-center" onclick="resetCamera()">[CENTER PLANET]</button>
   </div>
 </div>
 
-<!-- ACTIVE AUTONOMOUS UNITS (LEFT) -->
-<div id="hud-left"></div>
+<div id="skills-bar"></div>
 
-<!-- NODE INSPECTOR (RIGHT) -->
-<div id="inspector">
-  <div id="insp-tag" class="insp-tag">SYSTEM</div>
-  <div id="insp-title">Node Name</div>
-  <div id="insp-tier">TIER 1 • SECTOR ALPHA</div>
-  <div id="insp-desc">Description goes here.</div>
-  <div class="insp-cost-box" id="insp-cost">Cost: 10 Energy</div>
-  <button id="insp-buy-btn">RESEARCH NODE</button>
+<div id="tooltip">
+  <div class="tt-header">
+    <span class="tt-title" id="tt-title">Node Name</span>
+    <span class="tt-tier" id="tt-tier">TIER 1</span>
+  </div>
+  <div class="tt-type" id="tt-type">ORBITAL PROBE</div>
+  <div class="tt-desc" id="tt-desc">Description goes here.</div>
+  <div class="tt-stats">
+    <div class="tt-level" id="tt-level">Level: 0 / 5</div>
+    <div class="tt-cost" id="tt-cost">Cost: 10 MT</div>
+  </div>
 </div>
 
-<!-- ACTIVE SKILLS (BOTTOM) -->
-<div id="hud-bottom">
-  <button class="ability-btn" id="btn-pulse" onclick="triggerPulse()">
-    <span class="ab-name">CORE SIPHON</span>
-    <span class="ab-status" id="status-pulse">CLICK CORE / SPACE</span>
-  </button>
+<div id="controls-hint">
+  LEFT CLICK: Upgrade Node / Click Planet<br>
+  DRAG: Pan Tech Web | SCROLL: Zoom
 </div>
-
-<!-- CAMERA CONTROLS -->
-<div id="cam-controls">
-  <button class="cam-btn" title="Center on Core" onclick="centerCamera()">⌖</button>
-  <button class="cam-btn" title="Zoom In" onclick="zoomBy(1.25)">+</button>
-  <button class="cam-btn" title="Zoom Out" onclick="zoomBy(0.8)">-</button>
-</div>
-
-<canvas id="world-canvas"></canvas>
 
 <script>
-/**
- * OMNI-TREE // INFINITE PROCEDURAL TECH TREE ENGINE
- * Visuals: Glowing vector constellations, autonomous orbital units, data packets, and procedural expansion.
- */
-
-const canvas = document.getElementById('world-canvas');
+const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 
-// --- GAME STATE ---
+// Game State
 const state = {
-  res: { energy: 25, matter: 0, data: 0 },
-  rates: { energy: 1, matter: 0, data: 0 },
-  multipliers: { energy: 1, matter: 1, data: 1, speed: 1, click: 1 },
-  units: {
-    probes: 0,       // Orbit outer frontier nodes, physically harvest & auto-scan
-    factories: 0,    // Spawn assembly drones & smelt Matter into Energy bursts
-    relays: 0,       // Fire high-speed Data packets between unlocked nodes
-    harvesters: 0,   // Beam-mine deep space asteroids around the perimeter
-    architects: 0    // Automatically research cheap frontier nodes over time
-  },
-  skills: {
-    overclock: { unlocked: false, active: 0, cooldown: 0, maxCd: 18, duration: 6 },
-    nova: { unlocked: false, active: 0, cooldown: 0, maxCd: 25, duration: 1 },
-    warp: { unlocked: false, active: 0, cooldown: 0, maxCd: 30, duration: 8 }
-  },
+  matter: 15,
+  totalMatter: 15,
+  clickPower: 1,
+  baseProduction: 0,
+  globalMultiplier: 1,
+  probeSpeedMult: 1,
+  factoryEfficiency: 1,
+  beamPower: 1,
   nodes: [],
   edges: [],
+  entities: {
+    probes: [],
+    factories: [],
+    satellites: [],
+    rings: 0,
+    shieldLevel: 0,
+    terraformProgress: 0
+  },
   particles: [],
-  packets: [],
-  entities: [], // Visual autonomous units (probes, drones, harvesters)
-  selectedNodeId: null,
-  hoveredNodeId: null,
-  maxDepth: 0,
-  totalUnlocked: 1
+  floatingTexts: [],
+  skills: {},
+  camera: { x: 0, y: 0, zoom: 1, targetZoom: 1 },
+  hoveredNode: null,
+  planetPulse: 0,
+  time: 0
 };
 
-// --- CAMERA ---
-const cam = {
-  x: 0,
-  y: 0,
-  zoom: 0.95,
-  targetZoom: 0.95,
-  isDragging: false,
-  dragStartX: 0,
-  dragStartY: 0,
-  moved: false
-};
-
-// --- NODE ARCHETYPES (ACTUAL MECHANICS, NOT JUST FLAT NUMBERS) ---
-const ARCHETYPES = [
+// Procedural Tech Archetypes
+const TECH_TYPES = [
   {
-    type: 'UNIT_PROBE',
-    tag: 'AUTONOMOUS UNIT',
-    color: '#00f0ff',
-    names: ['Recon Probe', 'Survey Drone', 'Pathfinder Bot', 'Seeker Satellite', 'Void Scout'],
-    generate: (tier) => ({
-      desc: `Deploys +1 Autonomous Probe that orbits frontier nodes, physically scanning them for burst Data & Energy.`,
-      apply: () => {
-        state.units.probes++;
-        spawnVisualEntity('PROBE');
-        recalcEconomy();
-      }
-    })
-  },
-  {
-    type: 'UNIT_FACTORY',
-    tag: 'INFRASTRUCTURE',
-    color: '#ffb800',
-    names: ['Matter Foundry', 'Orbital Smelter', 'Nanite Forge', 'Macro-Fabricator', 'Kinetic Press'],
-    generate: (tier) => ({
-      desc: `Constructs +1 Orbital Factory. Produces +${(2.5 * Math.pow(1.45, tier-1)).toFixed(1)} Matter/s and launches cargo shuttles to the Core.`,
-      apply: () => {
-        state.units.factories++;
-        state.rates.matter += 2.5 * Math.pow(1.45, tier - 1);
-        spawnVisualEntity('FACTORY');
-        recalcEconomy();
-      }
-    })
-  },
-  {
-    type: 'UNIT_RELAY',
-    tag: 'NETWORK TOPOLOGY',
-    color: '#ff2a85',
-    names: ['Synapse Relay', 'Quantum Router', 'Subspace Beacon', 'Neural Conduit', 'Tachyon Node'],
-    generate: (tier) => ({
-      desc: `Establishes +1 Data Relay. Fires high-velocity telemetry packets across tree links, generating +${(1.8 * Math.pow(1.4, tier-1)).toFixed(1)} Data/s.`,
-      apply: () => {
-        state.units.relays++;
-        state.rates.data += 1.8 * Math.pow(1.4, tier - 1);
-        recalcEconomy();
-      }
-    })
-  },
-  {
-    type: 'UNIT_HARVESTER',
-    tag: 'EXTRACTION RIG',
-    color: '#00ff88',
-    names: ['Plasma Siphon', 'Solar Collector', 'Void Harvester', 'Zero-Point Tap', 'Corona Extractor'],
-    generate: (tier) => ({
-      desc: `Deploys +1 Deep-Space Harvester that fires extraction lasers into the void, generating +${(4.0 * Math.pow(1.5, tier-1)).toFixed(1)} Energy/s.`,
-      apply: () => {
-        state.units.harvesters++;
-        state.rates.energy += 4.0 * Math.pow(1.5, tier - 1);
-        spawnVisualEntity('HARVESTER');
-        recalcEconomy();
-      }
-    })
-  },
-  {
-    type: 'UNIT_ARCHITECT',
-    tag: 'AI AUTOMATION',
-    color: '#a855f7',
-    names: ['Auto-Architect', 'Recursive Compiler', 'Swarm Intelligence', 'Omni-Constructor', 'Singularity Core'],
-    generate: (tier) => ({
-      desc: `Awakens +1 AI Architect. Automatically researches affordable frontier tech nodes every few seconds.`,
-      apply: () => {
-        state.units.architects++;
-        recalcEconomy();
-      }
-    })
-  },
-  {
-    type: 'PROTOCOL',
-    tag: 'SYSTEM PROTOCOL',
+    id: 'probe',
+    category: 'ORBITAL DRONE',
     color: '#38bdf8',
-    names: ['Harmonic Resonance', 'Parallel Threading', 'Cryo-Superconductors', 'Packet Compression', 'Folded Geometry'],
-    generate: (tier) => {
-      const target = ['energy', 'matter', 'data', 'speed'][tier % 4];
-      const labels = {
-        energy: 'All Energy generation +35%',
-        matter: 'All Matter fabrication +35%',
-        data: 'All Data throughput +35%',
-        speed: 'All Probes, Shuttles & Lasers move +30% faster'
-      };
-      return {
-        desc: `Global Firmware Upgrade: ${labels[target]}.`,
-        apply: () => {
-          state.multipliers[target] *= (target === 'speed' ? 1.30 : 1.35);
-          recalcEconomy();
-        }
-      };
-    }
+    names: ['Survey Probe', 'Scoop Drone', 'Ion Harvester', 'Swarm Seeker', 'Void Skimmer', 'Gravity Siphon'],
+    desc: (lvl) => `Deploys physical orbital probes that orbit the planet and beam collected matter to the core.`,
+    onUpgrade: (node) => {
+      state.entities.probes.push({
+        angle: Math.random() * Math.PI * 2,
+        radius: 95 + Math.random() * 55,
+        speed: (0.6 + Math.random() * 0.6) * (Math.random() < 0.5 ? 1 : -1),
+        size: 3 + Math.min(3, node.tier * 0.4),
+        lastHarvest: 0
+      });
+    },
+    getProd: (node) => node.level * (1.5 * Math.pow(1.6, node.tier - 1)) * state.probeSpeedMult
+  },
+  {
+    id: 'factory',
+    category: 'SURFACE INFRASTRUCTURE',
+    color: '#fbbf24',
+    names: ['Auto-Foundry', 'Core Extractor', 'Mantle Drill', 'Nanite Forge', 'Plasma Smelter', 'Geothermal Array'],
+    desc: (lvl) => `Constructs glowing industrial complexes directly on the planetary crust that generate steady matter.`,
+    onUpgrade: (node) => {
+      state.entities.factories.push({
+        angle: Math.random() * Math.PI * 2,
+        height: 6 + Math.random() * 8,
+        width: 4 + Math.random() * 4,
+        pulseOffset: Math.random() * 10
+      });
+    },
+    getProd: (node) => node.level * (4 * Math.pow(1.75, node.tier - 1)) * state.factoryEfficiency
+  },
+  {
+    id: 'satellite',
+    category: 'ORBITAL RELAY',
+    color: '#c084fc',
+    names: ['Comms Array', 'Laser Relay', 'Telemetry Hub', 'Dyson Lens', 'Sync Beacon', 'Quantum Uplink'],
+    desc: (lvl) => `Launches high-orbit satellites that fire synchronization beams at probes, boosting ALL production by +15% per level.`,
+    onUpgrade: (node) => {
+      state.entities.satellites.push({
+        angle: Math.random() * Math.PI * 2,
+        radius: 170 + Math.random() * 35,
+        speed: 0.25 + Math.random() * 0.2
+      });
+      recalcMultipliers();
+    },
+    getProd: (node) => 0
+  },
+  {
+    id: 'terraform',
+    category: 'BIOSPHERE & CRUST',
+    color: '#10b981',
+    names: ['Atmo-Processor', 'Hydro-Seeder', 'Tectonic Stabilizer', 'Gaia Matrix', 'Biosphere Dome', 'Magneto-Core'],
+    desc: (lvl) => `Transforms the barren planet surface with oceans and atmosphere, dramatically increasing manual Core Click power.`,
+    onUpgrade: (node) => {
+      state.entities.terraformProgress = Math.min(1, state.entities.terraformProgress + 0.08);
+      state.clickPower += Math.ceil(2 * Math.pow(1.5, node.tier - 1));
+    },
+    getProd: (node) => node.level * (2 * Math.pow(1.5, node.tier - 1))
+  },
+  {
+    id: 'megastructure',
+    category: 'MEGA-ENGINEERING',
+    color: '#f43f5e',
+    names: ['Orbital Ring', 'Space Elevator', 'Star-Lifter', 'Matter Condenser', 'Singularity Trap', 'Halo Array'],
+    desc: (lvl) => `Builds massive planetary rings and energy shields, amplifying Factory efficiency by +25% per level.`,
+    onUpgrade: (node) => {
+      if (state.entities.rings < 3) state.entities.rings++;
+      state.entities.shieldLevel++;
+      recalcMultipliers();
+    },
+    getProd: (node) => node.level * (12 * Math.pow(1.8, node.tier - 1))
+  },
+  {
+    id: 'skill_unlock',
+    category: 'ACTIVE MODULE',
+    color: '#38bdf8',
+    names: ['Overdrive Protocol', 'Meteor Harvest', 'Orbital Bombardment', 'Time Dilation'],
+    desc: (lvl) => `Unlocks or upgrades an active command ability on your bottom console.`,
+    onUpgrade: (node) => {
+      unlockOrUpgradeSkill(node.skillKey);
+    },
+    getProd: (node) => 0
   }
 ];
 
-const SPECIAL_SKILLS = [
-  {
-    key: 'overclock',
-    name: 'REACTOR OVERCLOCK',
-    tag: 'ACTIVE ABILITY',
-    color: '#ffb800',
-    desc: 'Unlocks Active Skill [1]: Triples all unit movement speed and resource generation for 6 seconds.'
+const SKILL_DEFS = {
+  overdrive: {
+    name: 'THRUSTER OVERDRIVE',
+    desc: '3x Probe Speed & Production for 10s',
+    cooldown: 25,
+    duration: 10,
+    cdTimer: 0,
+    activeTimer: 0,
+    level: 0
   },
-  {
-    key: 'nova',
-    name: 'TELEMETRY NOVA',
-    tag: 'ACTIVE ABILITY',
-    color: '#ff2a85',
-    desc: 'Unlocks Active Skill [2]: Releases a shockwave from the Core that instantly triggers every unlocked node for massive burst resources.'
+  meteor: {
+    name: 'METEOR CAPTURE',
+    desc: 'Pulls rich asteroids into orbit for instant Matter burst',
+    cooldown: 18,
+    duration: 0,
+    cdTimer: 0,
+    activeTimer: 0,
+    level: 0
   },
-  {
-    key: 'warp',
-    name: 'CHRONO-SURGE',
-    tag: 'ACTIVE ABILITY',
-    color: '#a855f7',
-    desc: 'Unlocks Active Skill [3]: Compresses spacetime, causing AI Architects and Probes to operate at 500% frequency for 8 seconds.'
+  beam: {
+    name: 'SOLAR LANCE',
+    desc: 'Fires an orbital laser into the core for massive click multipliers',
+    cooldown: 30,
+    duration: 8,
+    cdTimer: 0,
+    activeTimer: 0,
+    level: 0
   }
-];
-
-// --- PROCEDURAL TECH TREE GENERATOR ---
-let nextNodeId = 0;
-
-function createNode(x, y, angle, depth, parentId) {
-  const id = nextNodeId++;
-  const tier = Math.floor(depth / 2) + 1;
-
-  // Determine if this node unlocks a major Active Ability at specific milestones
-  let specSkill = null;
-  if (depth === 2 && !state.nodes.some(n => n.skillKey === 'overclock')) specSkill = SPECIAL_SKILLS[0];
-  else if (depth === 4 && !state.nodes.some(n => n.skillKey === 'nova')) specSkill = SPECIAL_SKILLS[1];
-  else if (depth === 6 && !state.nodes.some(n => n.skillKey === 'warp')) specSkill = SPECIAL_SKILLS[2];
-
-  let nodeData;
-  if (specSkill) {
-    nodeData = {
-      name: specSkill.name,
-      tag: specSkill.tag,
-      color: specSkill.color,
-      desc: specSkill.desc,
-      skillKey: specSkill.key,
-      apply: () => {
-        state.skills[specSkill.key].unlocked = true;
-        rebuildSkillBar();
-      }
-    };
-  } else {
-    // Weighted archetype pick
-    const arch = ARCHETYPES[(id + depth * 2) % ARCHETYPES.length];
-    const baseName = arch.names[(depth + id) % arch.names.length];
-    const roman = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][Math.min(9, tier - 1)] || `v${tier}`;
-    const gen = arch.generate(tier);
-    nodeData = {
-      name: `${baseName} ${roman}`,
-      tag: arch.tag,
-      color: arch.color,
-      desc: gen.desc,
-      apply: gen.apply
-    };
-  }
-
-  // Dynamic multi-resource cost scaling
-  const scale = Math.pow(1.62, depth);
-  const cost = {
-    energy: Math.floor(15 * scale),
-    matter: depth >= 2 ? Math.floor(6 * Math.pow(1.55, depth - 1)) : 0,
-    data: depth >= 3 ? Math.floor(4 * Math.pow(1.5, depth - 2)) : 0
-  };
-
-  const node = {
-    id,
-    x,
-    y,
-    angle,
-    depth,
-    tier,
-    parentId,
-    unlocked: depth === 0,
-    revealed: depth <= 1,
-    expanded: false,
-    radius: depth === 0 ? 28 : (specSkill ? 20 : 15),
-    pulse: 0,
-    cost,
-    ...nodeData
-  };
-
-  state.nodes.push(node);
-  if (parentId !== null) {
-    state.edges.push({ from: parentId, to: id, flowOffset: Math.random() * 100 });
-  }
-  return node;
-}
-
-function expandFromNode(parentNode) {
-  if (parentNode.expanded) return;
-  parentNode.expanded = true;
-
-  const childDepth = parentNode.depth + 1;
-  state.maxDepth = Math.max(state.maxDepth, childDepth);
-
-  // Branch count: Core spawns 4 cardinal branches; subsequent nodes spawn 2-3 branches outward
-  const branchCount = parentNode.depth === 0 ? 4 : (parentNode.depth % 3 === 0 ? 3 : 2);
-  const baseDist = parentNode.depth === 0 ? 150 : 135 + Math.min(80, parentNode.depth * 6);
-  const spread = parentNode.depth === 0 ? Math.PI * 2 : Math.min(1.35, 1.5 / Math.sqrt(parentNode.depth));
-
-  for (let i = 0; i < branchCount; i++) {
-    let angle;
-    if (parentNode.depth === 0) {
-      angle = (Math.PI * 2 / branchCount) * i + Math.PI / 4;
-    } else {
-      const offset = branchCount === 1 ? 0 : ((i / (branchCount - 1)) - 0.5) * spread;
-      angle = parentNode.angle + offset + (Math.random() - 0.5) * 0.15;
-    }
-
-    let nx = parentNode.x + Math.cos(angle) * baseDist;
-    let ny = parentNode.y + Math.sin(angle) * baseDist;
-
-    // Collision avoidance so infinite branches never overlap
-    let attempts = 0;
-    while (attempts < 12) {
-      const tooClose = state.nodes.some(n => Math.hypot(n.x - nx, n.y - ny) < 78);
-      if (!tooClose) break;
-      angle += (attempts % 2 === 0 ? 1 : -1) * 0.28;
-      nx = parentNode.x + Math.cos(angle) * (baseDist + attempts * 8);
-      ny = parentNode.y + Math.sin(angle) * (baseDist + attempts * 8);
-      attempts++;
-    }
-
-    const child = createNode(nx, ny, angle, childDepth, parentNode.id);
-    child.revealed = true;
-  }
-}
-
-// Initialize Root Core
-function initTree() {
-  const core = createNode(0, 0, 0, 0, null);
-  core.name = 'SINGULARITY NEXUS';
-  core.tag = 'PRIMARY CORE';
-  core.color = '#00f0ff';
-  core.desc = 'The origin reactor. Click the Core or press SPACE to manually siphon Energy. Expand outward infinitely.';
-  core.cost = { energy: 0, matter: 0, data: 0 };
-  expandFromNode(core);
-  selectNode(core);
-}
-
-// --- AUTONOMOUS VISUAL ENTITIES ---
-function spawnVisualEntity(kind) {
-  const angle = Math.random() * Math.PI * 2;
-  if (kind === 'PROBE') {
-    state.entities.push({
-      kind: 'PROBE',
-      x: 0,
-      y: 0,
-      targetNodeId: null,
-      angle,
-      timer: Math.random() * 2
-    });
-  } else if (kind === 'FACTORY') {
-    const dist = 75 + state.units.factories * 14;
-    state.entities.push({
-      kind: 'FACTORY',
-      orbitDist: dist,
-      angle,
-      shuttleTimer: Math.random() * 3
-    });
-  } else if (kind === 'HARVESTER') {
-    const dist = 110 + state.units.harvesters * 18;
-    state.entities.push({
-      kind: 'HARVESTER',
-      orbitDist: dist,
-      angle,
-      beamTarget: { x: Math.cos(angle) * (dist + 90), y: Math.sin(angle) * (dist + 90) }
-    });
-  }
-}
-
-function spawnShockwave(x, y, color, maxR = 140) {
-  state.particles.push({
-    type: 'WAVE',
-    x, y,
-    r: 10,
-    maxR,
-    color,
-    alpha: 1
-  });
-}
-
-function spawnBurst(x, y, color, count = 10) {
-  for (let i = 0; i < count; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const spd = 30 + Math.random() * 90;
-    state.particles.push({
-      type: 'SPARK',
-      x, y,
-      vx: Math.cos(a) * spd,
-      vy: Math.sin(a) * spd,
-      color,
-      alpha: 1,
-      life: 0.5 + Math.random() * 0.4
-    });
-  }
-}
-
-function spawnDataPacket(fromNode, toNode, color) {
-  state.packets.push({
-    fromX: fromNode.x,
-    fromY: fromNode.y,
-    toX: toNode.x,
-    toY: toNode.y,
-    progress: 0,
-    color
-  });
-}
-
-// --- ECONOMY & RESEARCH ---
-function canAfford(cost) {
-  return state.res.energy >= cost.energy &&
-         state.res.matter >= cost.matter &&
-         state.res.data >= cost.data;
-}
-
-function researchNode(node) {
-  if (!node || node.unlocked || !node.revealed) return false;
-  const parent = state.nodes.find(n => n.id === node.parentId);
-  if (parent && !parent.unlocked) return false;
-  if (!canAfford(node.cost)) return false;
-
-  state.res.energy -= node.cost.energy;
-  state.res.matter -= node.cost.matter;
-  state.res.data -= node.cost.data;
-
-  node.unlocked = true;
-  node.pulse = 1;
-  state.totalUnlocked++;
-
-  node.apply();
-  expandFromNode(node);
-
-  spawnShockwave(node.x, node.y, node.color, 160);
-  spawnBurst(node.x, node.y, node.color, 18);
-  if (parent) spawnDataPacket(parent, node, node.color);
-
-  if (state.selectedNodeId === node.id) {
-    updateInspector();
-  }
-  updateLeftHud();
-  return true;
-}
-
-function recalcEconomy() {
-  // Base rates updated by nodes + multipliers
-  updateLeftHud();
-}
-
-function getEffectiveRates() {
-  const oc = state.skills.overclock.active > 0 ? 3 : 1;
-  return {
-    energy: state.rates.energy * state.multipliers.energy * oc,
-    matter: state.rates.matter * state.multipliers.matter * oc,
-    data: state.rates.data * state.multipliers.data * oc
-  };
-}
-
-// --- ACTIVE SKILLS ---
-function triggerPulse() {
-  const core = state.nodes[0];
-  core.pulse = 1;
-  const gain = (3 + state.totalUnlocked * 1.5) * state.multipliers.energy;
-  state.res.energy += gain;
-  spawnShockwave(0, 0, '#00f0ff', 110);
-  spawnBurst(0, 0, '#00f0ff', 8);
-}
-
-function activateSkill(key) {
-  const sk = state.skills[key];
-  if (!sk || !sk.unlocked || sk.cooldown > 0) return;
-
-  sk.cooldown = sk.maxCd;
-  sk.active = sk.duration;
-
-  if (key === 'overclock') {
-    spawnShockwave(0, 0, '#ffb800', 450);
-  } else if (key === 'nova') {
-    // Trigger burst from EVERY unlocked node!
-    const unlocked = state.nodes.filter(n => n.unlocked);
-    unlocked.forEach((n, idx) => {
-      setTimeout(() => {
-        n.pulse = 1;
-        spawnShockwave(n.x, n.y, n.color, 90);
-        state.res.energy += 4 * state.multipliers.energy;
-        if (n.depth >= 2) state.res.matter += 2 * state.multipliers.matter;
-        if (n.depth >= 3) state.res.data += 1.5 * state.multipliers.data;
-      }, idx * 25);
-    });
-  } else if (key === 'warp') {
-    spawnShockwave(0, 0, '#a855f7', 550);
-  }
-}
-
-function rebuildSkillBar() {
-  const bar = document.getElementById('hud-bottom');
-  bar.innerHTML = `
-    <button class="ability-btn" onclick="triggerPulse()">
-      <span class="ab-name">CORE SIPHON</span>
-      <span class="ab-status">CLICK CORE / SPACE</span>
-    </button>
-  `;
-
-  const defs = [
-    { key: 'overclock', label: 'OVERCLOCK [1]', color: '#ffb800' },
-    { key: 'nova', label: 'TELEMETRY NOVA [2]', color: '#ff2a85' },
-    { key: 'warp', label: 'CHRONO-SURGE [3]', color: '#a855f7' }
-  ];
-
-  defs.forEach(d => {
-    if (state.skills[d.key].unlocked) {
-      const btn = document.createElement('button');
-      btn.className = 'ability-btn';
-      btn.id = `skill-btn-${d.key}`;
-      btn.style.borderColor = d.color;
-      btn.onclick = () => activateSkill(d.key);
-      btn.innerHTML = `
-        <span class="ab-name" style="color:${d.color}">${d.label}</span>
-        <span class="ab-status" id="skill-status-${d.key}">READY</span>
-        <div class="cooldown-bar" id="skill-cd-${d.key}" style="background:${d.color}"></div>
-      `;
-      bar.appendChild(btn);
-    }
-  });
-}
-
-// --- UI & INSPECTOR ---
-function selectNode(node) {
-  state.selectedNodeId = node ? node.id : null;
-  updateInspector();
-}
-
-function updateInspector() {
-  const insp = document.getElementById('inspector');
-  const node = state.nodes.find(n => n.id === state.selectedNodeId);
-  if (!node) {
-    insp.style.display = 'none';
-    return;
-  }
-  insp.style.display = 'block';
-
-  const tag = document.getElementById('insp-tag');
-  tag.textContent = node.tag;
-  tag.style.background = node.color + '22';
-  tag.style.color = node.color;
-  tag.style.border = `1px solid ${node.color}`;
-
-  document.getElementById('insp-title').textContent = node.name;
-  document.getElementById('insp-tier').textContent = `TIER ${node.tier} • DEPTH ${node.depth}`;
-  document.getElementById('insp-desc').textContent = node.desc;
-
-  const costBox = document.getElementById('insp-cost');
-  const btn = document.getElementById('insp-buy-btn');
-
-  if (node.unlocked) {
-    costBox.innerHTML = `<span style="color: var(--emerald)">● ONLINE & OPERATIONAL</span>`;
-    btn.textContent = 'NODE ACTIVE';
-    btn.disabled = true;
-  } else {
-    const parent = state.nodes.find(n => n.id === node.parentId);
-    const parentLocked = parent && !parent.unlocked;
-
-    let parts = [];
-    if (node.cost.energy > 0) {
-      const ok = state.res.energy >= node.cost.energy;
-      parts.push(`<span style="color:${ok ? '#00f0ff' : '#ef4444'}">${formatNum(node.cost.energy)} Energy</span>`);
-    }
-    if (node.cost.matter > 0) {
-      const ok = state.res.matter >= node.cost.matter;
-      parts.push(`<span style="color:${ok ? '#ffb800' : '#ef4444'}">${formatNum(node.cost.matter)} Matter</span>`);
-    }
-    if (node.cost.data > 0) {
-      const ok = state.res.data >= node.cost.data;
-      parts.push(`<span style="color:${ok ? '#ff2a85' : '#ef4444'}">${formatNum(node.cost.data)} Data</span>`);
-    }
-
-    costBox.innerHTML = `REQUIRED: ${parts.join(' • ')}`;
-
-    if (parentLocked) {
-      btn.textContent = 'PREREQUISITE LOCKED';
-      btn.disabled = true;
-    } else if (canAfford(node.cost)) {
-      btn.textContent = 'INITIALIZE NODE';
-      btn.disabled = false;
-    } else {
-      btn.textContent = 'INSUFFICIENT RESOURCES';
-      btn.disabled = true;
-    }
-  }
-}
-
-document.getElementById('insp-buy-btn').onclick = () => {
-  const node = state.nodes.find(n => n.id === state.selectedNodeId);
-  if (node) researchNode(node);
 };
 
-function updateLeftHud() {
-  const left = document.getElementById('hud-left');
-  const items = [];
-
-  if (state.units.probes > 0) {
-    items.push({
-      title: `RECON PROBES [${state.units.probes}]`,
-      color: '#00f0ff',
-      desc: 'Autonomously orbiting frontier nodes & siphoning burst Data.'
-    });
-  }
-  if (state.units.factories > 0) {
-    items.push({
-      title: `ORBITAL FOUNDRIES [${state.units.factories}]`,
-      color: '#ffb800',
-      desc: 'Smelting raw Matter & dispatching cargo shuttles to Core.'
-    });
-  }
-  if (state.units.relays > 0) {
-    items.push({
-      title: `SYNAPSE RELAYS [${state.units.relays}]`,
-      color: '#ff2a85',
-      desc: 'Routing high-speed telemetry packets across neural links.'
-    });
-  }
-  if (state.units.harvesters > 0) {
-    items.push({
-      title: `VOID HARVESTERS [${state.units.harvesters}]`,
-      color: '#00ff88',
-      desc: 'Beaming concentrated zero-point Energy from deep space.'
-    });
-  }
-  if (state.units.architects > 0) {
-    items.push({
-      title: `AI ARCHITECTS [${state.units.architects}]`,
-      color: '#a855f7',
-      desc: 'Self-expanding matrix: auto-researching affordable nodes.'
-    });
-  }
-
-  left.innerHTML = items.map(it => `
-    <div class="entity-card" style="border-left-color: ${it.color}">
-      <div class="entity-header" style="color: ${it.color}"><span>${it.title}</span></div>
-      <div class="entity-desc">${it.desc}</div>
-    </div>
-  `).join('');
-}
-
-// --- SIMULATION LOOP ---
-let lastTime = performance.now();
-let relayTimer = 0;
-let architectTimer = 0;
-
-function update(dt) {
-  // Smooth camera zoom
-  cam.zoom += (cam.targetZoom - cam.zoom) * Math.min(1, dt * 10);
-
-  // Update skill timers
-  for (const k in state.skills) {
-    const sk = state.skills[k];
-    if (sk.active > 0) sk.active = Math.max(0, sk.active - dt);
-    if (sk.cooldown > 0) sk.cooldown = Math.max(0, sk.cooldown - dt);
-
-    const statusEl = document.getElementById(`skill-status-${k}`);
-    const cdEl = document.getElementById(`skill-cd-${k}`);
-    const btnEl = document.getElementById(`skill-btn-${k}`);
-    if (statusEl && cdEl && btnEl) {
-      if (sk.active > 0) {
-        statusEl.textContent = `ACTIVE (${sk.active.toFixed(1)}s)`;
-        btnEl.disabled = true;
-      } else if (sk.cooldown > 0) {
-        statusEl.textContent = `RECHARGING (${sk.cooldown.toFixed(1)}s)`;
-        cdEl.style.width = `${(1 - sk.cooldown / sk.maxCd) * 100}%`;
-        btnEl.disabled = true;
-      } else {
-        statusEl.textContent = 'READY';
-        cdEl.style.width = '100%';
-        btnEl.disabled = false;
-      }
-    }
-  }
-
-  // Passive resource income
-  const rates = getEffectiveRates();
-  state.res.energy += rates.energy * dt;
-  state.res.matter += rates.matter * dt;
-  state.res.data += rates.data * dt;
-
-  // Speed multiplier for autonomous units
-  const warpMult = state.skills.warp.active > 0 ? 5 : 1;
-  const ocMult = state.skills.overclock.active > 0 ? 2.5 : 1;
-  const unitSpeed = state.multipliers.speed * warpMult * ocMult;
-
-  // Update Visual Autonomous Entities
-  const frontierNodes = state.nodes.filter(n => !n.unlocked && n.revealed);
-  const unlockedNodes = state.nodes.filter(n => n.unlocked);
-
-  state.entities.forEach(ent => {
-    if (ent.kind === 'PROBE') {
-      // Pick a frontier node to scan
-      let target = state.nodes.find(n => n.id === ent.targetNodeId && !n.unlocked);
-      if (!target && frontierNodes.length > 0) {
-        target = frontierNodes[Math.floor(Math.random() * frontierNodes.length)];
-        ent.targetNodeId = target.id;
-      }
-      if (target) {
-        ent.angle += dt * 2.2 * unitSpeed;
-        const desiredX = target.x + Math.cos(ent.angle) * 28;
-        const desiredY = target.y + Math.sin(ent.angle) * 28;
-        ent.x += (desiredX - ent.x) * Math.min(1, dt * 4 * unitSpeed);
-        ent.y += (desiredY - ent.y) * Math.min(1, dt * 4 * unitSpeed);
-
-        ent.timer -= dt * unitSpeed;
-        if (ent.timer <= 0) {
-          ent.timer = 2.5;
-          target.pulse = 0.7;
-          state.res.data += 0.8 * state.multipliers.data;
-          state.res.energy += 1.5 * state.multipliers.energy;
-          spawnBurst(ent.x, ent.y, '#00f0ff', 4);
-        }
-      }
-    } else if (ent.kind === 'FACTORY') {
-      ent.angle += dt * 0.45 * unitSpeed;
-      ent.shuttleTimer -= dt * unitSpeed;
-      if (ent.shuttleTimer <= 0) {
-        ent.shuttleTimer = 3.2;
-        const fx = Math.cos(ent.angle) * ent.orbitDist;
-        const fy = Math.sin(ent.angle) * ent.orbitDist;
-        state.packets.push({ fromX: fx, fromY: fy, toX: 0, toY: 0, progress: 0, color: '#ffb800' });
-      }
-    } else if (ent.kind === 'HARVESTER') {
-      ent.angle -= dt * 0.25 * unitSpeed;
-    }
-  });
-
-  // Data Relays firing telemetry packets between unlocked nodes
-  if (state.units.relays > 0 && unlockedNodes.length > 1) {
-    relayTimer -= dt * unitSpeed * Math.sqrt(state.units.relays);
-    if (relayTimer <= 0) {
-      relayTimer = 1.1;
-      const edge = state.edges[Math.floor(Math.random() * state.edges.length)];
-      const nA = state.nodes.find(n => n.id === edge.from);
-      const nB = state.nodes.find(n => n.id === edge.to);
-      if (nA && nB && nA.unlocked) {
-        spawnDataPacket(nA, nB, '#ff2a85');
-      }
-    }
-  }
-
-  // AI Architects auto-researching cheap frontier nodes
-  if (state.units.architects > 0 && frontierNodes.length > 0) {
-    architectTimer -= dt * unitSpeed * state.units.architects;
-    if (architectTimer <= 0) {
-      architectTimer = 4.0;
-      // Sort by cheapest energy cost
-      const affordable = frontierNodes
-        .filter(n => canAfford(n.cost))
-        .sort((a, b) => a.cost.energy - b.cost.energy);
-      if (affordable.length > 0) {
-        researchNode(affordable[0]);
-      }
-    }
-  }
-
-  // Update node pulse decay
-  state.nodes.forEach(n => {
-    if (n.pulse > 0) n.pulse = Math.max(0, n.pulse - dt * 1.8);
-  });
-
-  // Update packets
-  for (let i = state.packets.length - 1; i >= 0; i--) {
-    const p = state.packets[i];
-    p.progress += dt * 1.8 * unitSpeed;
-    if (p.progress >= 1) {
-      state.packets.splice(i, 1);
-    }
-  }
-
-  // Update particles
-  for (let i = state.particles.length - 1; i >= 0; i--) {
-    const pt = state.particles[i];
-    if (pt.type === 'WAVE') {
-      pt.r += (pt.maxR - pt.r) * Math.min(1, dt * 5);
-      pt.alpha -= dt * 1.4;
-      if (pt.alpha <= 0) state.particles.splice(i, 1);
-    } else {
-      pt.x += pt.vx * dt;
-      pt.y += pt.vy * dt;
-      pt.alpha -= dt / pt.life;
-      if (pt.alpha <= 0) state.particles.splice(i, 1);
-    }
-  }
-
-  // Update HUD text
-  document.getElementById('res-energy').textContent = formatNum(state.res.energy);
-  document.getElementById('res-matter').textContent = formatNum(state.res.matter);
-  document.getElementById('res-data').textContent = formatNum(state.res.data);
-
-  document.getElementById('rate-energy').textContent = `+${formatNum(rates.energy)}/s`;
-  document.getElementById('rate-matter').textContent = `+${formatNum(rates.matter)}/s`;
-  document.getElementById('rate-data').textContent = `+${formatNum(rates.data)}/s`;
-
-  document.getElementById('res-nodes').textContent = `${state.totalUnlocked} / ${state.nodes.length}`;
-  document.getElementById('rate-depth').textContent = `DEPTH: ${state.maxDepth}`;
-
-  if (state.selectedNodeId !== null) {
-    updateInspector();
-  }
-}
-
-// --- RENDERING ---
-function draw() {
-  const w = canvas.width;
-  const h = canvas.height;
-
-  ctx.fillStyle = '#04060b';
-  ctx.fillRect(0, 0, w, h);
-
-  ctx.save();
-  ctx.translate(w / 2 + cam.x, h / 2 + cam.y);
-  ctx.scale(cam.zoom, cam.zoom);
-
-  // 1. Subtle Cybernetic Coordinate Grid & Concentric Rings
-  drawBackgroundGrid();
-
-  // 2. Tech Tree Edges (Constellation Lines)
-  state.edges.forEach(edge => {
-    const n1 = state.nodes.find(n => n.id === edge.from);
-    const n2 = state.nodes.find(n => n.id === edge.to);
-    if (!n1 || !n2 || !n2.revealed) return;
-
-    ctx.beginPath();
-    ctx.moveTo(n1.x, n1.y);
-    ctx.lineTo(n2.x, n2.y);
-
-    if (n1.unlocked && n2.unlocked) {
-      ctx.strokeStyle = n2.color;
-      ctx.lineWidth = 2.4;
-      ctx.shadowColor = n2.color;
-      ctx.shadowBlur = 8;
-    } else if (n1.unlocked && !n2.unlocked) {
-      ctx.strokeStyle = canAfford(n2.cost) ? 'rgba(0, 240, 255, 0.55)' : 'rgba(148, 163, 184, 0.25)';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([5, 5]);
-      ctx.shadowBlur = 0;
-    } else {
-      ctx.strokeStyle = 'rgba(71, 85, 105, 0.15)';
-      ctx.lineWidth = 1;
-      ctx.shadowBlur = 0;
-    }
-    ctx.stroke();
-    ctx.setLineDash([]);
-    ctx.shadowBlur = 0;
-  });
-
-  // 3. Data Packets & Cargo Shuttles
-  state.packets.forEach(p => {
-    const px = p.fromX + (p.toX - p.fromX) * p.progress;
-    const py = p.fromY + (p.toY - p.fromY) * p.progress;
-    ctx.beginPath();
-    ctx.arc(px, py, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = '#fff';
-    ctx.shadowColor = p.color;
-    ctx.shadowBlur = 10;
-    ctx.fill();
-    ctx.shadowBlur = 0;
-  });
-
-  // 4. Tech Tree Nodes
-  state.nodes.forEach(node => {
-    if (!node.revealed) return;
-    const isSelected = node.id === state.selectedNodeId;
-    const isHovered = node.id === state.hoveredNodeId;
-    const affordable = !node.unlocked && canAfford(node.cost);
-
-    const r = node.radius + node.pulse * 6;
-
-    // Outer halo for affordable or unlocked nodes
-    if (node.unlocked || affordable) {
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, r + 6, 0, Math.PI * 2);
-      ctx.strokeStyle = node.unlocked ? node.color + '55' : 'rgba(0, 240, 255, 0.4)';
-      ctx.lineWidth = affordable && !node.unlocked ? 2 : 1;
-      ctx.stroke();
-    }
-
-    // Selection reticle
-    if (isSelected || isHovered) {
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, r + 10, 0, Math.PI * 2);
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.5;
-      ctx.setLineDash([4, 4]);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-
-    // Node Body
-    ctx.beginPath();
-    if (node.skillKey) {
-      // Diamond shape for Active Skills
-      ctx.moveTo(node.x, node.y - r);
-      ctx.lineTo(node.x + r, node.y);
-      ctx.lineTo(node.x, node.y + r);
-      ctx.lineTo(node.x - r, node.y);
-      ctx.closePath();
-    } else {
-      ctx.arc(node.x, node.y, r, 0, Math.PI * 2);
-    }
-
-    if (node.unlocked) {
-      ctx.fillStyle = '#091322';
-      ctx.fill();
-      ctx.lineWidth = 2.8;
-      ctx.strokeStyle = node.color;
-      ctx.shadowColor = node.color;
-      ctx.shadowBlur = 14;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-
-      // Inner glowing core
-      ctx.beginPath();
-      ctx.arc(node.x, node.y, r * 0.42, 0, Math.PI * 2);
-      ctx.fillStyle = node.color;
-      ctx.fill();
-    } else {
-      ctx.fillStyle = affordable ? '#0f2338' : '#080d17';
-      ctx.fill();
-      ctx.lineWidth = affordable ? 2 : 1.2;
-      ctx.strokeStyle = affordable ? '#00f0ff' : '#334155';
-      ctx.stroke();
-    }
-
-    // Label when zoomed in enough
-    if (cam.zoom > 0.65 || node.depth === 0 || isHovered || isSelected) {
-      ctx.font = node.depth === 0 ? 'bold 11px Orbitron' : '10px Share Tech Mono';
-      ctx.fillStyle = node.unlocked ? '#e2e8f0' : (affordable ? '#00f0ff' : '#64748b');
-      ctx.textAlign = 'center';
-      ctx.fillText(node.name, node.x, node.y + r + 15);
-    }
-  });
-
-  // 5. Autonomous Visual Units (Probes, Factories, Harvesters)
-  state.entities.forEach(ent => {
-    if (ent.kind === 'PROBE') {
-      ctx.save();
-      ctx.translate(ent.x, ent.y);
-      ctx.rotate(ent.angle);
-      ctx.beginPath();
-      ctx.moveTo(6, 0);
-      ctx.lineTo(-4, 4);
-      ctx.lineTo(-2, 0);
-      ctx.lineTo(-4, -4);
-      ctx.closePath();
-      ctx.fillStyle = '#00f0ff';
-      ctx.shadowColor = '#00f0ff';
-      ctx.shadowBlur = 8;
-      ctx.fill();
-      ctx.restore();
-    } else if (ent.kind === 'FACTORY') {
-      const fx = Math.cos(ent.angle) * ent.orbitDist;
-      const fy = Math.sin(ent.angle) * ent.orbitDist;
-      ctx.save();
-      ctx.translate(fx, fy);
-      ctx.rotate(ent.angle);
-      ctx.fillStyle = '#ffb800';
-      ctx.shadowColor = '#ffb800';
-      ctx.shadowBlur = 8;
-      ctx.fillRect(-5, -5, 10, 10);
-      ctx.restore();
-    } else if (ent.kind === 'HARVESTER') {
-      const hx = Math.cos(ent.angle) * ent.orbitDist;
-      const hy = Math.sin(ent.angle) * ent.orbitDist;
-      const tx = Math.cos(ent.angle + 0.15) * (ent.orbitDist + 75);
-      const ty = Math.sin(ent.angle + 0.15) * (ent.orbitDist + 75);
-
-      // Extraction laser beam
-      ctx.beginPath();
-      ctx.moveTo(hx, hy);
-      ctx.lineTo(tx, ty);
-      ctx.strokeStyle = 'rgba(0, 255, 136, 0.45)';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.arc(hx, hy, 4.5, 0, Math.PI * 2);
-      ctx.fillStyle = '#00ff88';
-      ctx.fill();
-    }
-  });
-
-  // 6. Shockwaves & Sparks
-  state.particles.forEach(pt => {
-    if (pt.type === 'WAVE') {
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
-      ctx.strokeStyle = pt.color;
-      ctx.globalAlpha = Math.max(0, pt.alpha);
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-    } else {
-      ctx.fillStyle = pt.color;
-      ctx.globalAlpha = Math.max(0, pt.alpha);
-      ctx.fillRect(pt.x - 1.5, pt.y - 1.5, 3, 3);
-      ctx.globalAlpha = 1;
-    }
-  });
-
-  ctx.restore();
-}
-
-function drawBackgroundGrid() {
-  // Concentric radar rings around Core
-  ctx.strokeStyle = 'rgba(0, 240, 255, 0.05)';
-  ctx.lineWidth = 1;
-  for (let r = 150; r <= 2400; r += 150) {
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-}
-
-// --- INPUT & INTERACTION ---
-function screenToWorld(sx, sy) {
-  return {
-    x: (sx - canvas.width / 2 - cam.x) / cam.zoom,
-    y: (sy - canvas.height / 2 - cam.y) / cam.zoom
-  };
-}
-
-canvas.addEventListener('mousedown', e => {
-  cam.isDragging = true;
-  cam.moved = false;
-  cam.dragStartX = e.clientX - cam.x;
-  cam.dragStartY = e.clientY - cam.y;
-});
-
-window.addEventListener('mousemove', e => {
-  if (cam.isDragging) {
-    const dx = e.clientX - cam.dragStartX - cam.x;
-    const dy = e.clientY - cam.dragStartY - cam.y;
-    if (Math.hypot(dx, dy) > 4) cam.moved = true;
-    cam.x = e.clientX - cam.dragStartX;
-    cam.y = e.clientY - cam.dragStartY;
-  }
-
-  const wPos = screenToWorld(e.clientX, e.clientY);
-  const hit = state.nodes.find(n => n.revealed && Math.hypot(n.x - wPos.x, n.y - wPos.y) <= n.radius + 8);
-  state.hoveredNodeId = hit ? hit.id : null;
-  canvas.style.cursor = hit ? 'pointer' : (cam.isDragging ? 'grabbing' : 'grab');
-});
-
-window.addEventListener('mouseup', e => {
-  if (cam.isDragging && !cam.moved) {
-    const wPos = screenToWorld(e.clientX, e.clientY);
-    const hit = state.nodes.find(n => n.revealed && Math.hypot(n.x - wPos.x, n.y - wPos.y) <= n.radius + 8);
-    if (hit) {
-      selectNode(hit);
-      if (hit.id === 0) {
-        triggerPulse();
-      } else if (!hit.unlocked && canAfford(hit.cost)) {
-        researchNode(hit);
-      }
-    }
-  }
-  cam.isDragging = false;
-});
-
-canvas.addEventListener('wheel', e => {
-  e.preventDefault();
-  const factor = e.deltaY < 0 ? 1.12 : 0.89;
-  zoomBy(factor);
-}, { passive: false });
-
-window.addEventListener('keydown', e => {
-  if (e.code === 'Space') {
-    e.preventDefault();
-    triggerPulse();
-  } else if (e.key === '1') activateSkill('overclock');
-  else if (e.key === '2') activateSkill('nova');
-  else if (e.key === '3') activateSkill('warp');
-});
-
-function zoomBy(factor) {
-  cam.targetZoom = Math.max(0.22, Math.min(2.4, cam.targetZoom * factor));
-}
-
-function centerCamera() {
-  cam.x = 0;
-  cam.y = 0;
-  cam.targetZoom = 0.95;
-}
-
-function formatNum(n) {
-  if (n < 1000) return Math.floor(n).toString();
-  const suffixes = ['K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp'];
-  const tier = Math.floor(Math.log10(n) / 3);
-  if (tier - 1 >= suffixes.length) return n.toExponential(2);
-  const scaled = n / Math.pow(10, tier * 3);
-  return scaled.toFixed(2) + suffixes[tier - 1];
-}
-
+// Initialize Canvas Size
 function resize() {
   canvas.width = window.innerWidth;
   canvas.height = window.innerHeight;
 }
 window.addEventListener('resize', resize);
-
-// --- BOOT ---
 resize();
-initTree();
+
+// Procedural Tech Tree Generator
+let nextNodeId = 0;
+
+function createNode(x, y, parentId, tier, forcedType = null) {
+  let typeObj;
+  let skillKey = null;
+
+  if (forcedType) {
+    typeObj = TECH_TYPES.find(t => t.id === forcedType);
+  } else {
+    // Weighted random selection
+    const pool = ['probe', 'probe', 'factory', 'factory', 'satellite', 'terraform', 'megastructure'];
+    if (tier >= 2 && Object.values(SKILL_DEFS).some(s => s.level === 0) && Math.random() < 0.22) {
+      typeObj = TECH_TYPES.find(t => t.id === 'skill_unlock');
+      const unowned = Object.keys(SKILL_DEFS).filter(k => SKILL_DEFS[k].level === 0);
+      skillKey = unowned[Math.floor(Math.random() * unowned.length)];
+    } else {
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      typeObj = TECH_TYPES.find(t => t.id === pick);
+    }
+  }
+
+  if (forcedType === 'skill_unlock') {
+    const unowned = Object.keys(SKILL_DEFS).filter(k => SKILL_DEFS[k].level === 0);
+    skillKey = unowned[0] || 'overdrive';
+  }
+
+  const baseName = skillKey 
+    ? SKILL_DEFS[skillKey].name 
+    : typeObj.names[(tier + Math.floor(Math.random() * typeObj.names.length)) % typeObj.names.length];
+
+  const baseCost = Math.floor(10 * Math.pow(2.15, tier - 1) * (0.85 + Math.random() * 0.3));
+  const maxLevel = skillKey ? 3 : (3 + Math.floor(Math.random() * 3));
+
+  const node = {
+    id: nextNodeId++,
+    x,
+    y,
+    parentId,
+    tier,
+    type: typeObj,
+    skillKey,
+    name: `${baseName} ${toRoman(tier)}`,
+    level: 0,
+    maxLevel,
+    baseCost,
+    cost: baseCost,
+    revealed: parentId === null, // Root connections revealed
+    childrenSpawned: false,
+    pulse: 0
+  };
+
+  state.nodes.push(node);
+  if (parentId !== null) {
+    state.edges.push({ from: parentId, to: node.id });
+  }
+  return node;
+}
+
+function toRoman(num) {
+  if (num <= 1) return 'I';
+  const lookup = {M:1000,CM:900,D:500,CD:400,C:100,XC:90,L:50,XL:40,X:10,IX:9,V:5,IV:4,I:1};
+  let roman = '', i;
+  for (i in lookup) {
+    while (num >= lookup[i]) {
+      roman += i;
+      num -= lookup[i];
+    }
+  }
+  return roman;
+}
+
+// Spawn child nodes radially outward from a node
+function expandTreeFrom(parentNode) {
+  if (parentNode.childrenSpawned) return;
+  parentNode.childrenSpawned = true;
+
+  const branchCount = parentNode.tier === 1 ? 2 : (Math.random() < 0.65 ? 2 : 1);
+  const baseAngle = Math.atan2(parentNode.y, parentNode.x);
+  const spread = Math.PI / (2.5 + parentNode.tier * 0.25);
+
+  for (let i = 0; i < branchCount; i++) {
+    const offset = branchCount === 1 
+      ? (Math.random() - 0.5) * 0.4 
+      : (i === 0 ? -spread / 2 : spread / 2) + (Math.random() - 0.5) * 0.2;
+    
+    const angle = baseAngle + offset;
+    const dist = 125 + Math.random() * 25;
+    let nx = parentNode.x + Math.cos(angle) * dist;
+    let ny = parentNode.y + Math.sin(angle) * dist;
+
+    // Simple repulsion from existing nodes so branches never overlap
+    for (let attempt = 0; attempt < 15; attempt++) {
+      let overlap = false;
+      for (let other of state.nodes) {
+        const dx = nx - other.x;
+        const dy = ny - other.y;
+        if (Math.hypot(dx, dy) < 85) {
+          overlap = true;
+          const pushAngle = Math.atan2(dy, dx) || (angle + 0.5);
+          nx += Math.cos(pushAngle) * 35;
+          ny += Math.sin(pushAngle) * 35;
+        }
+      }
+      if (!overlap) break;
+    }
+
+    const child = createNode(nx, ny, parentNode.id, parentNode.tier + 1);
+    child.revealed = true;
+  }
+}
+
+// Initialize Core Starter Ring
+function initTree() {
+  const starterAngles = [-Math.PI / 2, Math.PI / 6, (5 * Math.PI) / 6];
+  const starterTypes = ['probe', 'factory', 'terraform'];
+
+  starterAngles.forEach((angle, idx) => {
+    const dist = 250;
+    const x = Math.cos(angle) * dist;
+    const y = Math.sin(angle) * dist;
+    const node = createNode(x, y, null, 1, starterTypes[idx]);
+    node.revealed = true;
+    node.baseCost = 10 + idx * 5;
+    node.cost = node.baseCost;
+  });
+}
+
+function recalcMultipliers() {
+  let satCount = 0;
+  let megaLevels = 0;
+
+  state.nodes.forEach(n => {
+    if (n.type.id === 'satellite') satCount += n.level;
+    if (n.type.id === 'megastructure') megaLevels += n.level;
+  });
+
+  state.globalMultiplier = 1 + (satCount * 0.15);
+  state.factoryEfficiency = 1 + (megaLevels * 0.25);
+}
+
+function getTotalProduction() {
+  let sum = 0;
+  state.nodes.forEach(n => {
+    if (n.level > 0) {
+      sum += n.type.getProd(n);
+    }
+  });
+  const overdriveMult = SKILL_DEFS.overdrive.activeTimer > 0 ? 3 : 1;
+  return sum * state.globalMultiplier * overdriveMult;
+}
+
+// Skill System
+function unlockOrUpgradeSkill(key) {
+  const skill = SKILL_DEFS[key];
+  if (!skill) return;
+  skill.level++;
+  renderSkillsUI();
+}
+
+function renderSkillsUI() {
+  const bar = document.getElementById('skills-bar');
+  bar.innerHTML = '';
+
+  Object.keys(SKILL_DEFS).forEach(key => {
+    const s = SKILL_DEFS[key];
+    if (s.level === 0) return;
+
+    const btn = document.createElement('button');
+    btn.className = 'skill-btn';
+    btn.disabled = s.cdTimer > 0;
+    btn.onclick = () => activateSkill(key);
+
+    const statusText = s.activeTimer > 0 
+      ? `ACTIVE (${s.activeTimer.toFixed(1)}s)` 
+      : (s.cdTimer > 0 ? `RECHARGING (${Math.ceil(s.cdTimer)}s)` : `READY [LVL ${s.level}]`);
+
+    btn.innerHTML = `
+      <span>${s.name}</span>
+      <span style="font-size:10px; color: var(--accent-cyan); margin-top:2px;">${statusText}</span>
+      <div class="skill-cd" style="width: ${s.cdTimer > 0 ? (s.cdTimer / s.cooldown) * 100 : 0}%"></div>
+    `;
+    bar.appendChild(btn);
+  });
+}
+
+function activateSkill(key) {
+  const s = SKILL_DEFS[key];
+  if (!s || s.cdTimer > 0 || s.level === 0) return;
+
+  s.cdTimer = Math.max(8, s.cooldown - (s.level - 1) * 3);
+  s.activeTimer = s.duration + (s.level - 1) * 2;
+
+  if (key === 'overdrive') {
+    state.probeSpeedMult = 3;
+    spawnFloatingText(0, -100, "THRUSTER OVERDRIVE ENGAGED!", "#38bdf8");
+  } else if (key === 'meteor') {
+    const burst = Math.max(25, getTotalProduction() * (12 + s.level * 5));
+    state.matter += burst;
+    spawnFloatingText(0, -110, `+${formatNum(burst)} MT METEOR HARVEST!`, "#fbbf24");
+    for (let i = 0; i < 25; i++) {
+      spawnParticle(
+        (Math.random() - 0.5) * 300,
+        (Math.random() - 0.5) * 300,
+        0, 0, '#fbbf24'
+      );
+    }
+  } else if (key === 'beam') {
+    state.beamPower = 5 + s.level * 2;
+    spawnFloatingText(0, -100, "SOLAR LANCE ONLINE!", "#c084fc");
+  }
+  renderSkillsUI();
+}
+
+// Interaction & Camera Controls
+let isDragging = false;
+let dragStart = { x: 0, y: 0 };
+let mouseScreen = { x: 0, y: 0 };
+let mouseWorld = { x: 0, y: 0 };
+
+function screenToWorld(sx, sy) {
+  return {
+    x: (sx - canvas.width / 2) / state.camera.zoom - state.camera.x,
+    y: (sy - canvas.height / 2) / state.camera.zoom - state.camera.y
+  };
+}
+
+function resetCamera() {
+  state.camera.x = 0;
+  state.camera.y = 0;
+  state.camera.targetZoom = 1;
+}
+
+canvas.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  isDragging = true;
+  dragStart = { x: e.clientX, y: e.clientY };
+
+  const worldPos = screenToWorld(e.clientX, e.clientY);
+
+  // Check Node Click
+  if (state.hoveredNode) {
+    tryUpgradeNode(state.hoveredNode);
+    isDragging = false;
+    return;
+  }
+
+  // Check Central Planet Click
+  if (Math.hypot(worldPos.x, worldPos.y) <= 75) {
+    const gain = state.clickPower * state.beamPower;
+    state.matter += gain;
+    state.totalMatter += gain;
+    state.planetPulse = 1;
+    spawnFloatingText(worldPos.x, worldPos.y - 20, `+${formatNum(gain)}`, '#38bdf8');
+    for (let i = 0; i < 6; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      spawnParticle(
+        Math.cos(ang) * 70,
+        Math.sin(ang) * 70,
+        Math.cos(ang) * 140,
+        Math.sin(ang) * 140,
+        '#38bdf8'
+      );
+    }
+  }
+});
+
+window.addEventListener('mousemove', (e) => {
+  mouseScreen = { x: e.clientX, y: e.clientY };
+  mouseWorld = screenToWorld(e.clientX, e.clientY);
+
+  if (isDragging) {
+    const dx = (e.clientX - dragStart.x) / state.camera.zoom;
+    const dy = (e.clientY - dragStart.y) / state.camera.zoom;
+    state.camera.x += dx;
+    state.camera.y += dy;
+    dragStart = { x: e.clientX, y: e.clientY };
+  }
+
+  // Hover detection
+  state.hoveredNode = null;
+  for (let node of state.nodes) {
+    if (!node.revealed) continue;
+    if (Math.hypot(mouseWorld.x - node.x, mouseWorld.y - node.y) <= 24) {
+      state.hoveredNode = node;
+      break;
+    }
+  }
+
+  updateTooltip();
+});
+
+window.addEventListener('mouseup', () => {
+  isDragging = false;
+});
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.12 : 0.88;
+  state.camera.targetZoom = Math.min(2.2, Math.max(0.28, state.camera.targetZoom * factor));
+}, { passive: false });
+
+function tryUpgradeNode(node) {
+  if (node.level >= node.maxLevel) return;
+  if (state.matter < node.cost) {
+    spawnFloatingText(node.x, node.y - 25, "INSUFFICIENT MATTER", "#f43f5e");
+    return;
+  }
+
+  state.matter -= node.cost;
+  node.level++;
+  node.pulse = 1;
+  node.cost = Math.floor(node.baseCost * Math.pow(1.75, node.level));
+
+  node.type.onUpgrade(node);
+
+  // Expand new procedural branches on first unlock!
+  if (node.level === 1) {
+    expandTreeFrom(node);
+  }
+
+  // Visual energy pulse from node to planet
+  for (let i = 0; i < 12; i++) {
+    spawnParticle(node.x, node.y, 0, 0, node.type.color);
+  }
+  spawnFloatingText(node.x, node.y - 25, `${node.name} LVL ${node.level}`, node.type.color);
+  updateTooltip();
+}
+
+function updateTooltip() {
+  const tt = document.getElementById('tooltip');
+  const node = state.hoveredNode;
+
+  if (!node) {
+    tt.classList.remove('visible');
+    canvas.style.cursor = isDragging ? 'grabbing' : 'grab';
+    return;
+  }
+
+  canvas.style.cursor = 'pointer';
+  tt.classList.add('visible');
+
+  // Position tooltip neatly
+  let tx = mouseScreen.x + 20;
+  let ty = mouseScreen.y - 20;
+  if (tx + 290 > window.innerWidth) tx = mouseScreen.x - 300;
+  if (ty + 180 > window.innerHeight) ty = window.innerHeight - 190;
+  tt.style.left = tx + 'px';
+  tt.style.top = ty + 'px';
+
+  document.getElementById('tt-title').textContent = node.name;
+  document.getElementById('tt-tier').textContent = `TIER ${node.tier}`;
+  document.getElementById('tt-type').textContent = node.type.category;
+  document.getElementById('tt-type').style.color = node.type.color;
+  
+  const desc = node.skillKey ? SKILL_DEFS[node.skillKey].desc : node.type.desc(node.level);
+  const prod = node.type.getProd(node);
+  document.getElementById('tt-desc').textContent = prod > 0 
+    ? `${desc} (Current Output: +${formatNum(prod * state.globalMultiplier)}/s)` 
+    : desc;
+
+  document.getElementById('tt-level').textContent = `Level: ${node.level} / ${node.maxLevel}`;
+  
+  const costEl = document.getElementById('tt-cost');
+  if (node.level >= node.maxLevel) {
+    costEl.textContent = "MAXED OUT";
+    costEl.style.color = "#10b981";
+  } else {
+    costEl.textContent = `Upgrade: ${formatNum(node.cost)} MT`;
+    costEl.style.color = state.matter >= node.cost ? "#fbbf24" : "#f43f5e";
+  }
+}
+
+// Visual FX Helpers
+function spawnParticle(x, y, tx, ty, color) {
+  state.particles.push({
+    x, y, tx, ty, color,
+    progress: 0,
+    speed: 1.5 + Math.random() * 1.5,
+    size: 2 + Math.random() * 2
+  });
+}
+
+function spawnFloatingText(x, y, text, color) {
+  state.floatingTexts.push({
+    x, y, text, color,
+    life: 1.0
+  });
+}
+
+function formatNum(num) {
+  if (num < 1000) return num.toFixed(num % 1 === 0 ? 0 : 1);
+  const units = ['K', 'M', 'B', 'T', 'Qa', 'Qi'];
+  const order = Math.floor(Math.log10(num) / 3);
+  const unitname = units[order - 1] || 'e' + (order * 3);
+  const val = num / Math.pow(1000, order);
+  return val.toFixed(2) + unitname;
+}
+
+// Background Starfield
+const stars = Array.from({ length: 220 }, () => ({
+  x: (Math.random() - 0.5) * 4000,
+  y: (Math.random() - 0.5) * 4000,
+  size: Math.random() * 1.8 + 0.4,
+  alpha: Math.random() * 0.7 + 0.2,
+  parallax: 0.15 + Math.random() * 0.35
+}));
+
+// Main Simulation & Render Loop
+let lastTime = performance.now();
 
 function loop(now) {
   const dt = Math.min(0.1, (now - lastTime) / 1000);
   lastTime = now;
-  update(dt);
-  draw();
+  state.time += dt;
+
+  // Smooth zoom
+  state.camera.zoom += (state.camera.targetZoom - state.camera.zoom) * 10 * dt;
+
+  // Production Tick
+  const rate = getTotalProduction();
+  state.matter += rate * dt;
+  state.totalMatter += rate * dt;
+
+  // Cooldowns & Active Timers
+  let skillsDirty = false;
+  Object.keys(SKILL_DEFS).forEach(k => {
+    const s = SKILL_DEFS[k];
+    if (s.activeTimer > 0) {
+      s.activeTimer = Math.max(0, s.activeTimer - dt);
+      skillsDirty = true;
+      if (s.activeTimer === 0) {
+        if (k === 'overdrive') state.probeSpeedMult = 1;
+        if (k === 'beam') state.beamPower = 1;
+      }
+    }
+    if (s.cdTimer > 0) {
+      s.cdTimer = Math.max(0, s.cdTimer - dt);
+      skillsDirty = true;
+    }
+  });
+  if (skillsDirty && Math.floor(state.time * 10) % 2 === 0) renderSkillsUI();
+
+  // Decay pulses
+  state.planetPulse = Math.max(0, state.planetPulse - dt * 3);
+  state.nodes.forEach(n => n.pulse = Math.max(0, n.pulse - dt * 2.5));
+
+  // Update HUD
+  document.getElementById('ui-matter').textContent = formatNum(state.matter);
+  document.getElementById('ui-rate').textContent = `+${formatNum(rate)} /s`;
+  document.getElementById('ui-entities').textContent = 
+    `${state.entities.probes.length} Probes | ${state.entities.factories.length} Factories | ${state.entities.satellites.length} Relays`;
+
+  render(dt);
   requestAnimationFrame(loop);
 }
+
+function render(dt) {
+  ctx.fillStyle = '#04070d';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle Radial Nebula Glow
+  const grad = ctx.createRadialGradient(
+    canvas.width / 2, canvas.height / 2, 20,
+    canvas.width / 2, canvas.height / 2, canvas.width * 0.7
+  );
+  grad.addColorStop(0, '#0c192c');
+  grad.addColorStop(1, '#04070d');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Parallax Stars
+  stars.forEach(s => {
+    const sx = (s.x + state.camera.x * s.parallax) * (0.5 + state.camera.zoom * 0.5) + canvas.width / 2;
+    const sy = (s.y + state.camera.y * s.parallax) * (0.5 + state.camera.zoom * 0.5) + canvas.height / 2;
+    ctx.fillStyle = `rgba(226, 232, 240, ${s.alpha})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, s.size, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  ctx.save();
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.scale(state.camera.zoom, state.camera.zoom);
+  ctx.translate(state.camera.x, state.camera.y);
+
+  // 1. Tactical Radar Grid Rings
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.06)';
+  ctx.lineWidth = 1;
+  for (let r = 250; r <= 2000; r += 130) {
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // 2. Tech Tree Connection Lines (Circuit Web)
+  state.nodes.forEach(node => {
+    if (!node.revealed) return;
+    const parent = node.parentId !== null ? state.nodes.find(n => n.id === node.parentId) : { x: 0, y: 0, level: 1 };
+    if (!parent) return;
+
+    const isUnlocked = node.level > 0;
+    ctx.strokeStyle = isUnlocked ? node.type.color : 'rgba(100, 116, 139, 0.35)';
+    ctx.lineWidth = isUnlocked ? 2.5 : 1.5;
+
+    ctx.beginPath();
+    ctx.moveTo(parent.x, parent.y);
+    ctx.lineTo(node.x, node.y);
+    ctx.stroke();
+
+    // Animated Data Pulse traveling along active connections
+    if (isUnlocked) {
+      const flow = (state.time * 0.8 + node.id * 0.3) % 1;
+      const px = node.x + (parent.x - node.x) * flow;
+      const py = node.y + (parent.y - node.y) * flow;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  });
+
+  // 3. Central Planet & Physical Entities
+  drawPlanetAndEntities(dt);
+
+  // 4. Tech Tree Nodes
+  state.nodes.forEach(node => {
+    if (!node.revealed) return;
+
+    const isHovered = state.hoveredNode && state.hoveredNode.id === node.id;
+    const canAfford = state.matter >= node.cost && node.level < node.maxLevel;
+    const isMaxed = node.level >= node.maxLevel;
+    const radius = isHovered ? 21 : 18;
+
+    // Outer Aura if affordable or pulsed
+    if (canAfford || node.pulse > 0) {
+      ctx.beginPath();
+      ctx.arc(node.x, node.y, radius + 6 + node.pulse * 12, 0, Math.PI * 2);
+      ctx.fillStyle = canAfford 
+        ? 'rgba(251, 191, 36, 0.15)' 
+        : `rgba(56, 189, 248, ${node.pulse * 0.4})`;
+      ctx.fill();
+    }
+
+    // Node Hexagon / Circle Body
+    ctx.fillStyle = node.level > 0 ? '#0f172a' : '#060a12';
+    ctx.strokeStyle = isMaxed ? '#10b981' : (canAfford ? '#fbbf24' : (node.level > 0 ? node.type.color : '#475569'));
+    ctx.lineWidth = isHovered ? 3 : 2;
+
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i - Math.PI / 6;
+      const hx = node.x + Math.cos(a) * radius;
+      const hy = node.y + Math.sin(a) * radius;
+      if (i === 0) ctx.moveTo(hx, hy);
+      else ctx.lineTo(hx, hy);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner Core Dot
+    ctx.fillStyle = node.level > 0 ? node.type.color : '#334155';
+    ctx.beginPath();
+    ctx.arc(node.x, node.y, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Level Pips below node
+    ctx.font = '700 10px "JetBrains Mono"';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isMaxed ? '#10b981' : '#e2e8f0';
+    ctx.fillText(`${node.level}/${node.maxLevel}`, node.x, node.y + radius + 13);
+  });
+
+  // 5. Particles
+  for (let i = state.particles.length - 1; i >= 0; i--) {
+    const p = state.particles[i];
+    p.progress += p.speed * dt;
+    if (p.progress >= 1) {
+      state.particles.splice(i, 1);
+      continue;
+    }
+    const cx = p.x + (p.tx - p.x) * p.progress;
+    const cy = p.y + (p.ty - p.y) * p.progress;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(cx, cy, p.size * (1 - p.progress * 0.5), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // 6. Floating Texts
+  for (let i = state.floatingTexts.length - 1; i >= 0; i--) {
+    const ft = state.floatingTexts[i];
+    ft.y -= 28 * dt;
+    ft.life -= 0.9 * dt;
+    if (ft.life <= 0) {
+      state.floatingTexts.splice(i, 1);
+      continue;
+    }
+    ctx.globalAlpha = Math.max(0, ft.life);
+    ctx.font = '700 13px "Chakra Petch"';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = ft.color;
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.globalAlpha = 1;
+  }
+
+  ctx.restore();
+}
+
+function drawPlanetAndEntities(dt) {
+  const planetRadius = 72 + state.planetPulse * 4;
+
+  // Solar Lance Active Beam
+  if (SKILL_DEFS.beam.activeTimer > 0) {
+    ctx.strokeStyle = 'rgba(192, 132, 252, 0.75)';
+    ctx.lineWidth = 14 + Math.sin(state.time * 30) * 4;
+    ctx.beginPath();
+    ctx.moveTo(0, -1200);
+    ctx.lineTo(0, 0);
+    ctx.stroke();
+  }
+
+  // Megastructure Planetary Rings (Back Half)
+  for (let r = 0; r < state.entities.rings; r++) {
+    ctx.strokeStyle = `rgba(244, 63, 94, ${0.45 - r * 0.1})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 120 + r * 22, 32 + r * 6, -0.25, Math.PI, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  // Atmosphere Glow (scales with Terraform)
+  const atmoAlpha = 0.15 + state.entities.terraformProgress * 0.35;
+  const atmoColor = state.entities.terraformProgress > 0.3 ? '16, 185, 129' : '56, 189, 248';
+  const atmoGrad = ctx.createRadialGradient(0, 0, planetRadius * 0.8, 0, 0, planetRadius + 24);
+  atmoGrad.addColorStop(0, `rgba(${atmoColor}, ${atmoAlpha})`);
+  atmoGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = atmoGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, planetRadius + 24, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Planet Body
+  const pGrad = ctx.createRadialGradient(-22, -22, 10, 0, 0, planetRadius);
+  if (state.entities.terraformProgress > 0.4) {
+    pGrad.addColorStop(0, '#34d399');
+    pGrad.addColorStop(0.5, '#0284c7');
+    pGrad.addColorStop(1, '#090d16');
+  } else {
+    pGrad.addColorStop(0, '#475569');
+    pGrad.addColorStop(0.6, '#1e293b');
+    pGrad.addColorStop(1, '#090d16');
+  }
+  ctx.fillStyle = pGrad;
+  ctx.beginPath();
+  ctx.arc(0, 0, planetRadius, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Surface Factories (Glowing Structures on Planet Rim)
+  state.entities.factories.forEach(f => {
+    const rotAngle = f.angle + state.time * 0.08;
+    const fx = Math.cos(rotAngle) * planetRadius;
+    const fy = Math.sin(rotAngle) * planetRadius;
+
+    ctx.save();
+    ctx.translate(fx, fy);
+    ctx.rotate(rotAngle + Math.PI / 2);
+    ctx.fillStyle = '#fbbf24';
+    ctx.fillRect(-f.width / 2, -f.height, f.width, f.height);
+    
+    // Smokestack / Beacon glow
+    const glow = 0.5 + 0.5 * Math.sin(state.time * 6 + f.pulseOffset);
+    ctx.fillStyle = `rgba(251, 191, 36, ${glow})`;
+    ctx.beginPath();
+    ctx.arc(0, -f.height - 2, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // Megastructure Planetary Rings (Front Half)
+  for (let r = 0; r < state.entities.rings; r++) {
+    ctx.strokeStyle = `rgba(244, 63, 94, ${0.65 - r * 0.1})`;
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 120 + r * 22, 32 + r * 6, -0.25, 0, Math.PI);
+    ctx.stroke();
+  }
+
+  // Orbiting Probes & Harvest Beams
+  state.entities.probes.forEach(p => {
+    p.angle += p.speed * state.probeSpeedMult * dt;
+    const px = Math.cos(p.angle) * p.radius;
+    const py = Math.sin(p.angle) * p.radius;
+
+    // Periodic mining laser to planet surface
+    if (Math.sin(state.time * 4 + p.radius) > 0.65) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(Math.cos(p.angle) * planetRadius, Math.sin(p.angle) * planetRadius);
+      ctx.stroke();
+    }
+
+    // Probe Triangle
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(p.angle + (p.speed > 0 ? Math.PI / 2 : -Math.PI / 2));
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.moveTo(p.size + 2, 0);
+    ctx.lineTo(-p.size, -p.size * 0.7);
+    ctx.lineTo(-p.size, p.size * 0.7);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  });
+
+  // High-Orbit Relay Satellites & Sync Beams
+  state.entities.satellites.forEach((sat, idx) => {
+    sat.angle += sat.speed * dt;
+    const sx = Math.cos(sat.angle) * sat.radius;
+    const sy = Math.sin(sat.angle) * sat.radius;
+
+    // Sync beam to nearest probe
+    if (state.entities.probes.length > 0) {
+      const target = state.entities.probes[idx % state.entities.probes.length];
+      const tx = Math.cos(target.angle) * target.radius;
+      const ty = Math.sin(target.angle) * target.radius;
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.25)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(tx, ty);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    ctx.fillStyle = '#c084fc';
+    ctx.fillRect(sx - 4, sy - 4, 8, 8);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(sx - 7, sy - 1.5, 14, 3);
+  });
+}
+
+// Start Game
+initTree();
 requestAnimationFrame(loop);
 </script>
 </body>
